@@ -39,7 +39,7 @@
     "@typescript-eslint/parser": "^8.72.1",
     "@vitejs/plugin-react": "^5.1.0",
     "autoprefixer": "^10.4.19",
-    "eslint": "^8.57.0",
+    "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^4.6.2",
     "openapi-typescript": "^7.13.0",
     "postcss": "^8.4.40",
