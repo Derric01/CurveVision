@@ -5,7 +5,7 @@
 > [`AGENTS.md`](./AGENTS.md) first; it is the working contract. Update this file after every
 > iteration, including the ones that mostly failed.
 >
-> **Last updated:** 2026-12-22 (iteration 104) · branch `claude/start-work-v84c3b` · PRs
+> **Last updated:** 2026-12-22 (iteration 105) · branch `claude/start-work-v84c3b` · PRs
 > [#1](https://github.com/Derric01/CurveVision/pull/1)–[#57](https://github.com/Derric01/CurveVision/pull/57)
 > **all merged**; `origin/main` carries every iteration through 102o. This header had drifted
 > two branches and eighteen pull requests behind — it is the first thing a new session reads,
@@ -1513,6 +1513,75 @@ Iteration 102:
 ---
 
 ## Last iteration
+
+### 105 — every open advisory cleared, and three security findings fixed
+
+Asked for directly rather than chosen off the plan: clear the dependency failures, do the
+security testing 1.0 needs, improve the demo video, and make the landing page professional.
+
+**Dependencies, all four ecosystems in one pass.** Twelve Dependabot PRs were open. `npm
+audit` disagreed with their titles about severity and was right: two **critical**
+(cross-spawn command injection, and a Vite dev-server RCE), not the routine bumps the list
+suggested. All in the build and lint toolchain, not in anything the server runs or a
+browser is served — worth stating precisely, because the raw count reads worse than the
+position was. Zero vulnerabilities in both npm packages now. The Python side carried no
+advisory at all, which is the part that actually serves traffic.
+
+Two things this iteration got right that are easy to get wrong:
+
+  * **`cargo check` was exiting 0 without compiling anything.** The container had no GTK
+    development libraries, so the build script failed before a single crate was checked,
+    and the exit status came from the `tail` at the end of the pipeline. Installing
+    `libgtk-3-dev` and `libwebkit2gtk-4.1-dev` (after `apt-get update`, which was the
+    actually-missing step) and standing in a placeholder for the PyInstaller sidecar — the
+    Tauri build script only tests that path for existence — got a real compile. **The
+    lockfile would otherwise have gone in unverified.**
+  * **FastAPI 0.162 -> 0.168 broke the `api types` check**, and the first full run was read
+    through a `tail -45` that hid which step failed. The whole difference turned out to be
+    `format: binary` on the import's file field, which an uploaded file has always been;
+    confirmed as FastAPI's doing, not this branch's, by generating the same schema from a
+    two-route application outside the project.
+
+**Three security findings, each fixed with a test that fails against the unfixed code.**
+
+  * **SSRF, the real one.** `POST /models/discover`, model registration and webhook
+    delivery each fetched a URL the user supplied, unvalidated. An organization maintainer
+    could point any of the three at `169.254.169.254` and read cloud credentials back out
+    of the 502. Now `core/net.py`, applied at all three sites.
+  * **Memory exhaustion through import.** `await file.read()` with no cap, then unbounded
+    decompression. A few megabytes of zeros could exhaust the process.
+  * **Windows drive letters passed the archive path check**, which its own docstring said
+    were rejected. Not exploitable today; a false claim in a security comment, which is
+    worse than a silent gap because the next person to add a write would have trusted it.
+
+Six classes were checked and found **properly defended** — zip-slip, tar-slip on restore,
+storage-key escape, XXE, Pillow bombs, the signed links. Recorded in
+`docs/SECURITY_REVIEW.md`, because knowing what held is as useful as knowing what did not.
+
+**Two deliberate holes in the SSRF guard**, both documented rather than quietly left: DNS
+rebinding is not closed, and a name that will not resolve is allowed through, because a
+deployment whose egress is an HTTP proxy resolves nothing itself and failing closed would
+refuse every named endpoint it has. Private addresses stay allowed by **default**: a model
+server at `http://inference:8000` is the documented arrangement (ADR 0005), and a default
+that refused it would be a default that gets turned off.
+
+**The landing page was understating the product.** Its "Not in 1.0" list claimed no video
+playback and no per-object relabelling; both shipped in 102m and 102l. And `og:image` was a
+*relative* path, so posting the link to X produced a preview card with no image, with no
+`twitter:card` tag at all. Both fixed. The rest of the page needed nothing.
+
+**The demo video needed less than expected.** It already has a title card, captions through
+`say()`, and an end card; the assumption that it lacked them was wrong, and checking cost
+two minutes. What it genuinely lacks is readability on a phone, where a 1920x1080 desktop
+screencast puts the side panel's text at about two pixels. Raising the device scale factor
+was considered and **rejected as marginal** — it would trade 12% larger text for 11% less
+canvas, and the editor has no responsive breakpoints to break, but nor does it gain much.
+A silent AAC track was added for upload compatibility, video stream copied bit-for-bit.
+
+**Left undone, and why.** The release is not tagged: `ROADMAP.md` says in writing that 1.0
+waits on a security review, and the review in `docs/SECURITY_REVIEW.md` was written by the
+party that wrote the code, which that clause plainly does not mean. That is the user's
+call to make, not this session's, and it was put to them.
 
 ### 104 — the editor names the file each frame came from
 
