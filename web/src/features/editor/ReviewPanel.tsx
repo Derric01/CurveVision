@@ -74,11 +74,11 @@ export function ReviewPanel({ job }: { job: Job | undefined }) {
             onChange={(event) => setComment(event.target.value)}
             rows={3}
             placeholder="Why is it going back? Required to send it back, optional to accept."
-            className="mt-2 w-full resize-none rounded-md border border-ink-700 bg-ink-950 px-2 py-1.5 text-[11px] text-ink-100 placeholder:text-ink-600 focus:border-curve-400 focus:outline-none"
+            className="mt-2 w-full resize-none rounded-md border border-ink-700 bg-ink-950 px-2 py-1.5 text-[11px] text-ink-100 placeholder:text-ink-500 focus:border-curve-400 focus:outline-none"
             aria-label="Why this job is going back"
             data-review-comment=""
           />
-          <p className="mt-1 text-[11px] text-ink-600">
+          <p className="mt-1 text-[11px] text-ink-500">
             Sending it back files your comment as an issue on the job, so the annotator sees
             why rather than only that it came back.
           </p>

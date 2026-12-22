@@ -237,12 +237,12 @@ export function LoginPage() {
           </form>
         )}
 
-        <p className="mt-6 text-center text-xs text-ink-600">
+        <p className="mt-6 text-center text-xs text-ink-500">
           The first account created on a fresh instance becomes its
           administrator.
         </p>
         {!isDesktop() && (
-          <p className="mt-2 text-center text-xs text-ink-600">
+          <p className="mt-2 text-center text-xs text-ink-500">
             Rather work on your own machine?{" "}
             <a
               href="https://github.com/Derric01/CurveVision/releases/latest"

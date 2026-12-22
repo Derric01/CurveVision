@@ -64,7 +64,7 @@ export function ObjectPanel({
             onChange={onToggleOccluded}
             data-occluded=""
           />
-          Occluded <span className="text-ink-600">(Q)</span>
+          Occluded <span className="text-ink-500">(Q)</span>
         </label>
         <div className="flex gap-2">
           <button

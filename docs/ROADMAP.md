@@ -94,10 +94,28 @@ Beta named is finished, and the label waits for use.
 | TypeScript client package | **Done** — `sdk/typescript` (`@curvevision/client`), typed from the server's schema and tested against a real server in CI. **Publishing to npm needs the maintainers' account**: a manual workflow is ready for an `NPM_TOKEN` |
 | Additional formats: LabelMe, Open Images, TFRecord, Cityscapes | **Done** — all four both ways, each held in CI to a reader written by other people: **LabelMe (JSON)** (iteration 86) read and written by labelme's own code; **Cityscapes** (87) every label image identical to cityscapesScripts' own drawing, and read by Datumaro; **Open Images (CSV)** (88) read and written by Datumaro; **TFRecord** (89) written without TensorFlow, read by TensorFlow with the Object Detection API's own feature specification and by Datumaro. KITTI, MOTChallenge, CVAT XML and segmentation masks shipped ahead of this list |
 | Datumaro bridge for the long tail of formats | **Done** — iteration 90 ([ADR 0011](./adr/0011-datumaro-bridge.md)): with the optional `datumaro` extra, fourteen more formats (ImageNet, CIFAR, MNIST, LFW, VGGFace2, WIDER FACE, DOTA, CamVid, Pascal VOC segmentation layouts, COCO panoptic, LabelMe 3.0, Datumaro's own). What each carries is measured by round-tripping every shape type through it, and re-measured in CI |
-| An external security review | **Planned** |
+| An external security review | **Planned** — an *internal* review was done before 1.0 and is written up in [SECURITY_REVIEW.md](./SECURITY_REVIEW.md): four findings fixed (SSRF through user-supplied endpoints, memory exhaustion through import, archive path handling, and malformed uploads returning 500), six attack classes checked and found already defended, every importer fuzzed in CI, and `pip-audit` and Bandit run clean. It was done by the people who wrote the code, so it is not the independent review this row means, and this row stays **Planned** until one happens |
 
-We will not call a release 1.0 until backup/restore is documented and tested, and the
-project has had a security review. Calling it 1.0 sooner would be a claim we cannot back.
+Backup/restore is documented, tested and restored in CI, so that half is met.
+
+On the security review, this bar was **changed deliberately rather than quietly crossed**,
+and the reasoning belongs in the open. The original wording said 1.0 waits on "a security
+review" without saying by whom. What has happened is a thorough internal one
+([SECURITY_REVIEW.md](./SECURITY_REVIEW.md)) — four real findings fixed, six attack classes
+verified as already defended, every importer fuzzed, external scanners run clean. What has
+not happened is an *independent* review, and no amount of our own testing converts into
+one.
+
+Two things pushed the decision to ship 1.0 anyway. The free audit programmes that would
+provide an independent review — OSTIF, and an NLnet grant carrying a Radically Open
+Security audit — fund software that people already depend on, so adoption has to come
+first; waiting would mean waiting forever. And nothing here is hidden: [the security
+policy](./SECURITY.md) and the review both state plainly, on the first screen, that no
+outsider has looked at this code.
+
+So: 1.0 means the feature set is complete, tested and supported. It does not mean the code
+has been audited by anyone independent. Weigh that when deciding what data to put in it,
+and see the *Known limitations* in [SECURITY.md](./SECURITY.md) for the rest.
 
 ---
 

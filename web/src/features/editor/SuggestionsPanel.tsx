@@ -108,7 +108,7 @@ export function SuggestionsPanel({
           <p className="text-[11px] text-ink-400" data-suggestions-pending="">
             {describePending(review.total)}
           </p>
-          <p className="mt-1 text-[11px] text-ink-600">
+          <p className="mt-1 text-[11px] text-ink-500">
             Accepting keeps them as they are, still recorded as a model's work. Rejecting
             deletes them. Editing one accepts it on its own.
           </p>

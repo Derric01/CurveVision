@@ -153,7 +153,7 @@ export function AutoAnnotatePanel({
               placeholder={projectLabels.join(', ') || 'forklift, pallet'}
               aria-label="Classes to look for"
               data-auto-annotate-classes=""
-              className="mt-1.5 w-full rounded border border-ink-700 bg-ink-900 px-2 py-1 text-xs text-ink-200 placeholder:text-ink-600"
+              className="mt-1.5 w-full rounded border border-ink-700 bg-ink-900 px-2 py-1 text-xs text-ink-200 placeholder:text-ink-500"
             />
           )}
 

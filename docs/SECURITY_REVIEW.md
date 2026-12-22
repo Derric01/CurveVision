@@ -95,6 +95,31 @@ because each of these is a place a later change could break something that curre
 | Image decompression bombs | Pillow | `MAX_IMAGE_PIXELS` left at Pillow's default, which warns and then raises |
 | Signed download links | `api/v1/datasets.py` | HMAC; tampered, expired, other-export and other-user links all tested |
 
+## External tooling
+
+Run against the tree as it stands, because a review by the author needs tools that are not.
+
+| Tool | What it covers | Result |
+| --- | --- | --- |
+| `pip-audit` | Python dependencies against the OSV database | One finding: `pillow` 13.0.0, CVE-2026-137940 |
+| Bandit | Python static analysis for security defects | **0 high, 0 medium**, 9 low across 23,107 lines |
+| `npm audit` | JavaScript dependencies, both packages | **0 vulnerabilities** |
+| CodeQL | Static analysis, on every push and weekly | Already in CI (`.github/workflows/codeql.yml`) |
+| Trivy, Scorecard, Sigstore, SBOM | Container, supply chain, provenance | Already in CI |
+| Semgrep | Static analysis | **Not run** — its rule registry was unreachable from the review environment. CodeQL covers the same ground and runs continuously |
+
+**On the Pillow CVE: this project is not exposed.** CVE-2026-137940 is an integer overflow
+in Pillow's `ImageMath` module, reached by dividing `INT32_MIN` by `-1` (CWE-190, CVSS
+~4.7, rated not automatable). There is no fixed release — 13.0.0 is the newest. But
+CurveVision imports `Image`, `ImageOps` and `ImageDraw` and **never `ImageMath`**, which
+only evaluates expressions explicitly handed to it and is not reachable from decoding an
+uploaded file. Recorded here rather than silently dismissed, so the next person who runs a
+scanner finds the reasoning instead of repeating the work — and so that it is revisited if
+anything ever does import `ImageMath`.
+
+The low-severity Bandit findings are things like `random.uniform` for retry jitter, which
+carries a comment saying it is deliberately not cryptographic.
+
 ## Dependency advisories, as of this review
 
 Every advisory open against the project at the time of review was resolved by updating:

@@ -132,7 +132,7 @@ export function IssuesPanel({
               ? `Something wrong with the selected object on frame ${currentFrame + 1}?`
               : `Something wrong on frame ${currentFrame + 1}?`
           }
-          className="w-full resize-none rounded-md border border-ink-700 bg-ink-950 px-2 py-1.5 text-xs text-ink-100 placeholder:text-ink-600 focus:border-curve-400 focus:outline-none"
+          className="w-full resize-none rounded-md border border-ink-700 bg-ink-950 px-2 py-1.5 text-xs text-ink-100 placeholder:text-ink-500 focus:border-curve-400 focus:outline-none"
           aria-label="Describe the problem"
         />
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -161,7 +161,7 @@ export function IssuesPanel({
             </Button>
           )}
         </div>
-        <p className="mt-1 truncate text-[10px] text-ink-600">
+        <p className="mt-1 truncate text-[10px] text-ink-500">
           {/* Says what it will attach to before it attaches it — an issue that silently lost
               its anchor reads exactly like one that never had it. */}
           {pickedPoint
@@ -185,7 +185,7 @@ export function IssuesPanel({
       ) : (
         <ul className="max-h-[26vh] overflow-auto border-t border-ink-800">
           {lists.open.length === 0 && (
-            <li className="px-3 py-3 text-xs text-ink-600">Nothing open on this job.</li>
+            <li className="px-3 py-3 text-xs text-ink-500">Nothing open on this job.</li>
           )}
           {lists.open.map((row) => (
             <IssueItem
@@ -285,7 +285,7 @@ function IssueItem({
           <p className={clsx('truncate text-[11px]', resolved ? 'text-ink-400' : 'text-ink-200')}>
             {row.preview || '(no description)'}
           </p>
-          <p className="mt-0.5 flex items-center gap-1.5 text-[10px] text-ink-600">
+          <p className="mt-0.5 flex items-center gap-1.5 text-[10px] text-ink-500">
             <span className={clsx(row.onCurrentFrame && 'text-curve-300')}>
               {describeAnchor(row.issue)}
             </span>
@@ -301,7 +301,7 @@ function IssueItem({
           type="button"
           onClick={onSeek}
           title={`Go to frame ${row.issue.frame + 1}`}
-          className="mt-1.5 shrink-0 px-1 text-ink-600 hover:text-ink-200"
+          className="mt-1.5 shrink-0 px-1 text-ink-500 hover:text-ink-200"
         >
           <ChevronRight size={12} />
         </button>
@@ -313,7 +313,7 @@ function IssueItem({
             {(row.issue.comments ?? []).map((entry) => (
               <li key={entry.id} className="text-[11px]">
                 <p className="text-ink-300">{entry.body}</p>
-                <p className="text-[10px] text-ink-600">{entry.author?.username ?? 'someone'}</p>
+                <p className="text-[10px] text-ink-500">{entry.author?.username ?? 'someone'}</p>
               </li>
             ))}
           </ul>
@@ -323,7 +323,7 @@ function IssueItem({
             onChange={(event) => onReplyChange(event.target.value)}
             rows={2}
             placeholder="Reply"
-            className="mt-2 w-full resize-none rounded-md border border-ink-700 bg-ink-950 px-2 py-1.5 text-[11px] text-ink-100 placeholder:text-ink-600 focus:border-curve-400 focus:outline-none"
+            className="mt-2 w-full resize-none rounded-md border border-ink-700 bg-ink-950 px-2 py-1.5 text-[11px] text-ink-100 placeholder:text-ink-500 focus:border-curve-400 focus:outline-none"
             aria-label="Reply to this issue"
           />
           <div className="mt-1.5 flex flex-wrap gap-1.5">

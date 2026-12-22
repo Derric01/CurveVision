@@ -1286,7 +1286,7 @@ function ObjectList({
         Objects ({annotations.length})
       </h3>
       {annotations.length === 0 ? (
-        <p className="px-3 py-4 text-xs text-ink-600">Nothing annotated on this frame yet.</p>
+        <p className="px-3 py-4 text-xs text-ink-500">Nothing annotated on this frame yet.</p>
       ) : (
         <ul className="pb-2">
           {annotations.map((annotation) => (
@@ -1316,7 +1316,7 @@ function ObjectList({
                   style={{ backgroundColor: colorOf(annotation.labelId) }}
                 />
                 <span className="truncate">{nameOf(annotation.labelId)}</span>
-                <span className="ml-auto text-ink-600">{annotation.shapeType}</span>
+                <span className="ml-auto text-ink-500">{annotation.shapeType}</span>
                 {/* Marks what still wants a decision, matching the dashed stroke on the
                     canvas. An accepted suggestion keeps `source = "model"` for provenance
                     but is an ordinary annotation, so it is not flagged here either. */}
