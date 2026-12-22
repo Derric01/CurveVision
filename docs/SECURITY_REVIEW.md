@@ -109,6 +109,30 @@ contributor running `npm run dev` on a network-exposed interface; it is not a ho
 deployed CurveVision. That is a materially better position than the advisory count suggests,
 and it is not the same as "there was nothing to fix".
 
+### 4. A malformed upload was a 500, not a 422 — **fixed**
+
+Found by fuzzing rather than by reading: 2,148 malformed archives, 179 against each of the
+twelve importable formats, built from hostile payloads, from archives corrupted byte-by-byte
+under a fixed seed, and from archives truncated at four points. Nineteen produced a 500 —
+`coco` 8, `cvat_xml` 6, `voc` 4, `mot` 1.
+
+`fmt.import_(source, context)` had no error handling, so whatever a hand-written reader
+raised reached the catch-all handler. Nothing leaked: that handler returns a generic message
+and logs the detail. But a caller who picked the wrong format was told "an unexpected error
+occurred" rather than that their file is malformed, and every bad upload wrote an
+`unhandled exception` into the error log — which is where a real incident is supposed to
+stand out. Filling that log with ordinary bad input is a small security problem in itself.
+
+**Fixed** by wrapping the parse and returning a 422 naming the format that was tried, with
+the real exception still logged at warning so a reader that breaks on a *valid* file is not
+hidden. `server/tests/test_import_fuzz.py` holds all twelve formats to it, and runs in the
+normal suite rather than as separate infrastructure.
+
+Worth recording what this showed about the readers: they are better than expected. COCO
+already handles malformed JSON gracefully, reporting it in `warnings`. What reached a 500
+was mostly the *container* breaking underneath them — a truncated or partially-overwritten
+upload — not the parsing logic.
+
 ## What this review did not cover
 
 * **Anything requiring a live deployment**: TLS configuration, reverse-proxy header
@@ -121,3 +145,7 @@ and it is not the same as "there was nothing to fix".
 * **Authorization completeness.** Individual routes were read, but no systematic proof that
   every route applies the policy engine. This is the largest remaining gap and the most
   valuable next piece of work.
+* **Coverage-guided fuzzing.** The fuzzing above is seeded mutation over hostile payloads,
+  not coverage-guided (Atheris or similar), which explores deeper paths. It was chosen
+  because it needs no new dependency and runs in the ordinary suite; a coverage-guided pass
+  over the same readers would be worth doing and would likely find more.

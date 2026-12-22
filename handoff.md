@@ -5,7 +5,7 @@
 > [`AGENTS.md`](./AGENTS.md) first; it is the working contract. Update this file after every
 > iteration, including the ones that mostly failed.
 >
-> **Last updated:** 2026-12-22 (iteration 105) · branch `claude/start-work-v84c3b` · PRs
+> **Last updated:** 2026-12-22 (iteration 106) · branch `claude/start-work-v84c3b` · PRs
 > [#1](https://github.com/Derric01/CurveVision/pull/1)–[#57](https://github.com/Derric01/CurveVision/pull/57)
 > **all merged**; `origin/main` carries every iteration through 102o. This header had drifted
 > two branches and eighteen pull requests behind — it is the first thing a new session reads,
@@ -1513,6 +1513,63 @@ Iteration 102:
 ---
 
 ## Last iteration
+
+### 106 — every importer fuzzed; a malformed file is no longer a 500
+
+The free security route, chosen over a paid audit: the work that costs nothing but time
+and makes a later external review cheaper and more productive.
+
+**The finding.** An import is the one place a stranger's file is parsed by this server,
+and every test the twelve readers had fed them files this project had just written.
+2,148 malformed archives -- 179 per format, from hostile payloads, from byte-by-byte
+corruption under a fixed seed, and from four truncation points -- produced **nineteen
+500s**: coco 8, cvat_xml 6, voc 4, mot 1.
+
+One line was the cause: `fmt.import_(source, context)` had no error handling, so whatever
+a hand-written reader of zip, XML, JSON, CSV or TFRecord raised went to the catch-all.
+Nothing leaked, because that handler is careful. But the person who picked the wrong
+format was told "an unexpected error occurred", and every bad upload wrote `unhandled
+exception` into the error log -- which is where a real incident is supposed to stand out.
+
+**Two things the fuzzing taught that reading would not have.**
+
+  * **The readers are better than expected.** COCO already handles malformed JSON
+    gracefully, reporting it in `warnings` rather than failing. What actually reached a
+    500 was mostly the *container* breaking underneath them -- a truncated or
+    partially-overwritten upload, central directory and local header disagreeing -- not
+    the parsing logic. The first draft of the error-message test asserted a 422 for
+    `{` fed to COCO and failed, because COCO returns 200 with a warning. The test now
+    uses a corrupted archive, which is both what breaks and what actually happens.
+  * **The test client hides 500s.** Starlette's server-error middleware sends the 500 and
+    then re-raises so the ASGI server can log it, and httpx's in-process transport lets
+    that through -- so the first run died on an exception instead of reporting counts.
+    A `try/except` around the request, recording the exception as the same defect, is
+    what turned 4 crashed tests into 19 counted failures.
+
+**Why a blanket `except Exception` is right here** and would not be elsewhere: `import_`
+is pure parsing, a source and a context in and a result out, touching neither database
+nor network, so every exception it raises means the file is not what it claims to be. The
+real exception is still logged at warning, because a reader that breaks on a *valid* file
+is a bug in this project and the 422 would otherwise hide it.
+
+**Deliberately not done: coverage-guided fuzzing.** Atheris would explore deeper paths,
+but it is a new dependency, and adding one means regenerating `server/constraints.txt` --
+roughly 45 minutes in this container. Seeded mutation needs nothing, runs in the ordinary
+suite rather than separate infrastructure, and found nineteen real defects on its first
+run. A coverage-guided pass over the same readers is recorded in `SECURITY_REVIEW.md` as
+worth doing.
+
+**Answered for the user, from what is already measured rather than from opinion:** 1 lakh
+(100,000) images is benchmarked end to end in 102j -- upload 914 s, any interactive
+operation under a quarter-second, export 34 s. Video is the honest gap: a video task
+stays one job on purpose, because a job boundary cuts tracks, so the 1,000-frame split
+that keeps images fast does not apply and 100,000 video frames is **not** proven.
+
+**Still not done, and still the user's call:** the 1.0 tag. `ROADMAP.md` makes it wait on
+a security review; four findings are now fixed and written up, but the review is this
+project's own. The clean resolution offered was to tag 1.0 *and* amend that clause to say
+truthfully what review happened, rather than cross it quietly -- not actioned, because
+publishing a release is outward-facing and the instruction to do it never came.
 
 ### 105 — every open advisory cleared, and three security findings fixed
 
