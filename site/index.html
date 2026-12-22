@@ -5,9 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>CurveVision — open-source image and video annotation</title>
   <meta name="description" content="An open-source editor for labelling images and video: boxes, polygons, masks, keypoints and tracks, with a model doing the first pass if you want one. Desktop app or team server. MIT." />
-  <meta property="og:title" content="CurveVision" />
-  <meta property="og:description" content="Open-source image and video annotation. Desktop app or team server. MIT." />
-  <meta property="og:image" content="assets/editor.png" />
+  <link rel="canonical" href="https://derric01.github.io/CurveVision/" />
+
+  <!-- Open Graph and Twitter cards. The image URL must be absolute: X, LinkedIn and Slack
+       fetch it from their own servers, with no page to resolve a relative path against, so
+       a relative one simply yields a preview with no image. -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="CurveVision" />
+  <meta property="og:url" content="https://derric01.github.io/CurveVision/" />
+  <meta property="og:title" content="CurveVision — open-source image and video annotation" />
+  <meta property="og:description" content="Label images and video for computer vision: boxes, polygons, masks, keypoints and tracks, with a model taking the first pass. Desktop app or team server. MIT." />
+  <meta property="og:image" content="https://derric01.github.io/CurveVision/assets/editor.png" />
+  <meta property="og:image:width" content="1600" />
+  <meta property="og:image:height" content="1000" />
+  <meta property="og:image:alt" content="The CurveVision editor: a street photograph with labelled bounding boxes, the label palette on the left and the model's suggestions on the right." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="CurveVision — open-source image and video annotation" />
+  <meta name="twitter:description" content="Label images and video for computer vision. Let a model take the first pass, and keep every decision yours. Desktop app or team server. MIT." />
+  <meta name="twitter:image" content="https://derric01.github.io/CurveVision/assets/editor.png" />
+  <meta name="twitter:image:alt" content="The CurveVision editor, with a model's suggestions awaiting review." />
+
   <meta name="theme-color" content="#000000" />
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
   <script>
@@ -284,9 +301,11 @@
       <div class="two">
         <ul class="plain">
           <li><b>3D point clouds.</b> 2D only, including the projected cuboid.</li>
-          <li><b>Video playback.</b> You step through frames; there's no play button yet.</li>
-          <li><b>Per-object controls in the editor</b> for relabelling, occlusion and z-order. The data model has
-            them; the buttons don't exist yet.</li>
+          <li><b>An external security review.</b> The code has been reviewed and tested against the attacks
+            that matter for a tool that takes uploads and fetches URLs, and what that found is written up in
+            the open. But it was reviewed by the people who wrote it, which is not the same thing.</li>
+          <li><b>Single logout for single sign-on.</b> Signing in through OpenID Connect or SAML works;
+            signing out ends the CurveVision session, not the one at your identity provider.</li>
         </ul>
         <ul class="plain">
           <li><b>Azure Blob and Google Cloud Storage.</b> S3-compatible storage only.</li>
