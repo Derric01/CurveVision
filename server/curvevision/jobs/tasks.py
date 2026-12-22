@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import tempfile
 import uuid
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -17,14 +18,14 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from curvevision.core.config import Settings, get_settings
-from curvevision.core.db import get_sessionmaker
+from curvevision.core.db import get_sessionmaker, utcnow
 from curvevision.core.errors import ConflictError
 from curvevision.core.logging import get_logger
 from curvevision.core.observability import BACKGROUND_TASKS
-from curvevision.domain.enums import MediaKind, WebhookEvent
-from curvevision.domain.media import Asset, MediaBlob
+from curvevision.domain.enums import BackgroundTaskState, MediaKind, WebhookEvent
+from curvevision.domain.media import Asset, MediaBlob, UploadSession
 from curvevision.domain.project import Project
-from curvevision.domain.system import WebhookDelivery
+from curvevision.domain.system import BackgroundTask, WebhookDelivery
 from curvevision.domain.task import Task
 from curvevision.jobs.base import job_handler
 from curvevision.jobs.runner import report_progress
@@ -381,3 +382,101 @@ async def reclaim_orphan_blobs(payload: dict[str, Any]) -> dict[str, Any]:
     for key in keys:
         await storage.delete(key)
     return {"blobs_removed": len(orphans)}
+
+
+@job_handler("storage.reclaim")
+async def reclaim_expired_objects(payload: dict[str, Any]) -> dict[str, Any]:
+    """Delete the stored objects written for one reader who is never coming back.
+
+    Two kinds, and neither had anything removing it:
+
+    * **A finished export's archive** (``exports/<project>/<task>.zip``). The download link
+      lasts ten minutes; the archive lasted for ever. An export with images is a whole copy
+      of the dataset, so a team exporting every morning grew its storage by a dataset a day.
+    * **An abandoned resumable upload's partial bytes** (``uploads/<id>.part``). Completing
+      the upload removes them and so does aborting it, but a browser closed mid-upload does
+      neither, and nothing else ever says those bytes are finished with. Their age is the
+      only evidence there is.
+
+    Neither can be found by listing storage -- `Storage` has no `list`, deliberately -- so
+    both are driven from the rows that name the keys, which is also what makes the job
+    idempotent: a key is deleted in the same pass that stops anything pointing at it.
+
+    The rows are committed before the objects are deleted, following `reclaim_orphan_blobs`
+    and for the sharper of the two reasons here: if the file went first and the commit then
+    failed, a row would still offer an archive whose bytes are gone, and the download would
+    fail halfway through a stream with the headers already sent. This way the worst case is
+    an object nobody references, which the next sweep cannot see but which costs only space.
+    """
+    del payload
+    factory = get_sessionmaker()
+    settings = get_settings()
+    storage = get_storage(settings)
+    now = utcnow()
+    keys: list[str] = []
+    exports = 0
+    uploads = 0
+
+    async with factory() as session:
+        if settings.export_retention_hours > 0:
+            cutoff = now - timedelta(hours=settings.export_retention_hours)
+            finished = (
+                (
+                    await session.execute(
+                        select(BackgroundTask).where(
+                            BackgroundTask.kind == "dataset.export",
+                            BackgroundTask.state == BackgroundTaskState.SUCCEEDED,
+                            BackgroundTask.finished_at.is_not(None),
+                            BackgroundTask.finished_at < cutoff,
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            for task in finished:
+                key = task.result.get("storage_key")
+                if not key:
+                    continue
+                keys.append(str(key))
+                # Reassigned, not mutated: a plain JSON column does not track changes made
+                # in place. `archive_removed` is what tells the download routes to say the
+                # archive expired rather than that the export never finished.
+                task.result = {
+                    **{name: value for name, value in task.result.items() if name != "storage_key"},
+                    "archive_removed": True,
+                }
+                exports += 1
+
+        if settings.upload_retention_hours > 0:
+            cutoff = now - timedelta(hours=settings.upload_retention_hours)
+            abandoned = (
+                (
+                    await session.execute(
+                        select(UploadSession).where(
+                            UploadSession.completed.is_(False),
+                            UploadSession.updated_at < cutoff,
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            for upload in abandoned:
+                # Measured from `updated_at`, which every accepted chunk moves: an upload
+                # still arriving slowly is not abandoned, however long ago it started.
+                keys.append(upload.storage_key)
+                await session.delete(upload)
+                uploads += 1
+
+        await session.commit()
+
+    for key in keys:
+        await storage.delete(key)
+
+    if exports or uploads:
+        logger.info(
+            "transient storage reclaimed",
+            extra={"export_archives": exports, "upload_sessions": uploads},
+        )
+    return {"export_archives_removed": exports, "upload_sessions_removed": uploads}

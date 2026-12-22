@@ -316,6 +316,12 @@ async def create_upload(
         created_by_id=scope.identity.user.id,
     )
     await session.commit()
+    # Opening an upload is the only regular event that correlates with abandoned ones
+    # accumulating. Bucketed to one sweep an hour, so a bulk upload queues one, not one
+    # per file.
+    await background_service.reclaim_transient_storage(
+        session, created_by_id=scope.identity.user.id
+    )
     return UploadSessionOut.model_validate(upload_session)
 
 

@@ -5,9 +5,11 @@
 > [`AGENTS.md`](./AGENTS.md) first; it is the working contract. Update this file after every
 > iteration, including the ones that mostly failed.
 >
-> **Last updated:** 2026-11-09 (iteration 102o) · branch `claude/start-work-yx080h` · PRs
-> [#1](https://github.com/Derric01/CurveVision/pull/1)–[#39](https://github.com/Derric01/CurveVision/pull/39)
-> **all merged**, #37 carrying iterations 84 (the rest) to 98, #38 iteration 99 and #39 iteration 100.
+> **Last updated:** 2026-12-22 (iteration 103) · branch `claude/start-work-v84c3b` · PRs
+> [#1](https://github.com/Derric01/CurveVision/pull/1)–[#57](https://github.com/Derric01/CurveVision/pull/57)
+> **all merged**; `origin/main` carries every iteration through 102o. This header had drifted
+> two branches and eighteen pull requests behind — it is the first thing a new session reads,
+> so it is worth the ten seconds (`git log --oneline -1 origin/main`).
 >
 > *Two things worth knowing about this repository's PR rhythm, which replace the
 > PR-by-PR changelog that used to sit here and had stopped helping anybody.* **PRs are
@@ -21,9 +23,14 @@
 > **Keep the session short.** One iteration, then commit, push, update this file and report —
 > `AGENTS.md` § *Continue* and the `start-work` skill both say so now, because they did not
 > before and a single session ran six iterations and roughly a third of a week's budget. The
-> concrete costs, in rough order: re-reading this file (iterations 1–95 now live in
-> [`docs/iterations/ARCHIVE.md`](./docs/iterations/ARCHIVE.md), which cut it from 3,800
-> lines to 1,000 — keep it that way); `python desktop/sidecar/build.py`, which is a
+> concrete costs, in rough order: re-reading this file (iterations 1–101 now live in
+> [`docs/iterations/ARCHIVE.md`](./docs/iterations/ARCHIVE.md); it had crept back from 1,000
+> lines to 3,000 and iteration 103 cut it again, to 2,000 — **run `wc -l handoff.md` when you
+> update it, and if the per-iteration sections run past the six most recent, move the rest to
+> the archive**, because "keep it that way" on its own did not work. What is left is mostly
+> *Status*, *Completed* and the six-iteration window; *Status* is next to trim, and was left
+> alone here only because shortening it means deciding what is still true, which is a job in
+> its own right and not one to do in a hurry); `python desktop/sidecar/build.py`, which is a
 > PyInstaller run of a minute or two and is needed *again* for every sabotage-and-restore
 > cycle; and full `./scripts/check.sh` runs. Run the targeted check while you work
 > (`pytest <one file>`, `npm --prefix web run test`) and the full one once before you commit.
@@ -47,8 +54,8 @@ Windows (unsigned), and a switch to a team's shared server. Since iteration 85 t
 application is driven in CI over WebDriver — which found that the shell had never granted
 its commands, so the native pickers had never worked in a built app until then.
 
-**The tree is green.** `./scripts/check.sh` passes all fifteen steps: 927 server tests (the
-PostgreSQL and S3 ones skip without a server; CI provides both), 16 SDK, 775 web, and
+**The tree is green.** `./scripts/check.sh` passes all fifteen steps: 976 server tests (the
+PostgreSQL and S3 ones skip without a server; CI provides both), 16 SDK, 848 web, and
 `scripts/` is lint-clean under its own `ruff.toml`. Thirty-four browser harnesses drive the application in a real Chromium, nightly and on every push to `main` —
 thirty-one against the packaged desktop server, and `verify_workspace.py` against the real
 server too — and **all thirty-two pass on GitHub's runners** (iteration 70, run
@@ -506,7 +513,7 @@ was the last unconnected piece of the desktop application.
 
 ## Next best action
 
-*Frame tags in the editor, and the editor set beside CVAT's row by row (docs/CVAT_PARITY.md), 102. Releases people can download and check, 101. Least confident first, and a fresh install that did not start, 100. Model suggestions decided one at a time, 99. Click-to-segment with an interactor model, 98. Webhooks on the Workspace page, 97; delivering for the first time, and only their own workspace's, 96. The system's file dialogs driven in the real application, 95. The native menu driven at the keyboard, 94. The Helm chart making its own bucket, 93. Desktop auto-update, wired and tested short of the maintainers' key, 92. SAML single sign-on, 91. Every additional format on the 1.0 list — LabelMe, Cityscapes, Open Images, TFRecord — each
+*The storage a long-running server never got back — expired export archives and abandoned uploads, reclaimed by one sweep with no scheduler, 103. Frame tags in the editor, and the editor set beside CVAT's row by row (docs/CVAT_PARITY.md), 102. Releases people can download and check, 101. Least confident first, and a fresh install that did not start, 100. Model suggestions decided one at a time, 99. Click-to-segment with an interactor model, 98. Webhooks on the Workspace page, 97; delivering for the first time, and only their own workspace's, 96. The system's file dialogs driven in the real application, 95. The native menu driven at the keyboard, 94. The Helm chart making its own bucket, 93. Desktop auto-update, wired and tested short of the maintainers' key, 92. SAML single sign-on, 91. Every additional format on the 1.0 list — LabelMe, Cityscapes, Open Images, TFRecord — each
 held in CI to a reader written by other people, iterations 86–89; the Datumaro bridge, its
 formats measured, 90. The desktop app on a team server, and the shell's commands granted — the
 pickers had never worked in a built app — iteration 85; desktop installers on every platform, `aiosqlite` made
@@ -1049,6 +1056,20 @@ being updated and this one was not. Check it against* Completed *before trusting
 
 ## Remaining high-priority work
 
+> **Asked directly in iteration 103: when can the project be open-sourced?** The answer
+> recorded here so it is not re-derived. **The repository is ready to be made public now** —
+> the tree is green, both shapes work, every exporter is held in CI to a reader other people
+> wrote, and the licence, notices and ADRs are in place. Three things should happen before it
+> is *announced*, and only the maintainer can do two of them: **tag a release and attach the
+> installers** (`desktop.yml` builds them on tags; until then nobody can try the desktop shape
+> at all, which is half the product); **point one real AI key at the Models page**, because
+> iteration 63 shipped hosted AI and no request has ever reached a real service; and the
+> **reference model server** in its own repository. And it must not be called **1.0**:
+> `docs/ROADMAP.md` commits to no 1.0 before an external security review, which has not
+> happened. **0.9 / beta**, with the unsigned installers and the unpublished npm package said
+> plainly in the release notes. Iteration 103 removed the one known unfixed defect a launch
+> would have hit — storage that grew with every export and never shrank.
+
 1. **Hosted AI is unverified against the real services** (iteration 63): an API key now
    gets a model, but no request has gone to Anthropic, OpenAI or any other real endpoint.
    A trained detector for production volume still needs a model server — no reference one
@@ -1063,855 +1084,32 @@ being updated and this one was not. Check it against* Completed *before trusting
 
 ## Verification performed
 
+*Iterations 101 and older are in
+[`docs/iterations/ARCHIVE.md`](./docs/iterations/ARCHIVE.md) § Verification performed.*
+
+Iteration 103:
+
+* `./scripts/check.sh`: all fifteen steps green — 976 server tests (13 new), 848 web, 16
+  SDK, 5 TypeScript client.
+* `server/tests/api/test_storage_reclaim.py`: 13 tests. **Nine sabotages, each watched
+  failing**: exports swept regardless of age (7 tests fail); the storage object never
+  deleted (2); the row left pointing at the archive (4, one of them an *unhandled
+  exception* from the download route, which is the failure mode the commit ordering is
+  chosen to avoid); each retention of `0` ignored (1 each); a completed upload swept (1);
+  the sweep queued per call instead of per hour (2); the upload cutoff read from
+  `created_at` instead of `updated_at` (1 — and that one only after `_age_upload` was
+  fixed to backdate both timestamps; before that the check could not fail).
+* Every file restored byte-identical after the sabotage run (`md5sum`).
+* No browser harness, with a reason: the sweep has no surface in the application. The
+  browser's export flow starts, polls, mints its link and downloads inside one mutation,
+  so nothing a person can click is a day old. A harness would have to fake the clock,
+  which is a unit test wearing a Chromium.
+
 Iteration 102:
 
 * Web: lint, typecheck, 813 tests (4 new), build.
 * `scripts/verify_frame_tags.py`: all 7 checks pass. A broken build that tags frame 0
   whatever the frame fails checks 4, 5 and 6.
-
-Iteration 101:
-
-* `./scripts/check.sh`, sixteen steps green (the pin check is new): 940 server tests, 809
-  web, 16 SDK, at version 1.0.0.
-* `scripts/check_constraints.py` fails when a pin is removed (`fastapi` deleted: "pins no
-  version for: fastapi"); `scripts/release_check.py` passes at v1.0.0 and names all eleven
-  places at v0.9.0.
-* The constraints resolve, in a dry run, for the Docker image's extras and for the desktop
-  set with the SDK.
-* `actionlint` on `release.yml`, `desktop.yml`, `ci.yml` and `browser.yml`: clean.
-
-Iteration 100:
-
-* `suggestions.test.ts`, 23 tests (3 new): least sure first wherever it is in the job, then
-  ascending and round again; the confidence as a person reads it.
-* `scripts/verify_suggestion_review.py`, now 7 checks with five frames of differing
-  confidence, all passing; the new one fails when the panel ignores the order (it went to
-  the 60% one on the next frame instead of the 30% one after it). The seeding run needed
-  `confidence_threshold: 0.1` — the default 0.5 drops a 30% guess before anyone sees it.
-* On a fresh install (FastAPI 0.162, Starlette 1.10, Pydantic 2.14): the server failed at
-  import before the fix; after it, `./scripts/check.sh` all fifteen steps green — 940
-  server tests, 809 web, 16 SDK — with the generated API types unchanged.
-
-Iteration 99:
-
-* `suggestions.test.ts`, 20 tests (6 new): only the selected suggestions still waiting, never
-  tags; the next one on or after the frame on screen, moving on from the one selected,
-  wrapping round, nothing when nothing waits.
-* `./scripts/check.sh` all fifteen steps green: 940 server tests, 806 web, 16 SDK.
-* `scripts/verify_suggestion_review.py` in Chromium against the real server, with
-  suggestions written by a real model run through the inference route: 6 checks, all
-  passing — Next selects the first; Accept keeps only it, still `source="model"`; Next moves
-  frame; Reject deletes only it; an unsaved drag is kept through Accept; no page errors.
-  Sabotaged (the flush removed): the drag check failed, the edit lost.
-
-Iteration 98:
-
-* `interactorTool.test.ts`, 11 tests: clicks on and off the object become prompts in image
-  pixels; the answer is drawn and Enter keeps it as a model-drawn polygon; a late answer to
-  older clicks does not replace a newer one; Enter while waiting refuses; Backspace re-asks,
-  and the last one clears; a failing model is reported with the clicks kept; another frame
-  starts again; no model says where to add one; Escape drops an answer in flight.
-  `interactorModels.test.ts`, 4: which models qualify, and the outline chosen from an answer.
-* `./scripts/check.sh` all fifteen steps green: 940 server tests, 802 web, 16 SDK.
-* `scripts/verify_interactor.py` in Chromium against the real server and a click-answering
-  model server: 6 checks, all passing. Sabotaged in one build (every click sent as on the
-  object; the kept shape marked manual): the two checks that cover those failed, recorded
-  as failures rather than a crash after making the harness's waits non-fatal.
-
-Iteration 97:
-
-* `scripts/verify_webhooks.py` in Chromium against the real server: 9 checks, every one
-  passing — the secret shown once; *Send a test* reaching the receiver signed with it; a
-  task created through the API arriving as `task.created`, signed; a refusing receiver (401)
-  reported as refusing and sent exactly one attempt; the deliveries listed newest first; a
-  paused webhook sent nothing; an annotator not offered the panel; deletion. Sabotaged (see
-  above): 3 failures, exactly the checks the sabotage breaks. The build was checked before
-  the sabotaged run.
-* `webhooks.test.ts`, 10 tests: the twelve events offered once each, who may manage them,
-  receiver addresses, what each kind of delivery outcome says; the contract check covers
-  the three new types.
-
-Iteration 96:
-
-* `tests/api/test_webhooks.py`, 13 tests. Written first, and failing for the right reasons:
-  a subscriber received `[]` where `['task.created']` was due, and an outsider's webhook
-  naming another workspace's project was created (201). Now: every one of the twelve
-  events reaches a subscriber with a valid signature and its resource; only subscribed
-  events, only the project's own for a project webhook, nothing for a paused one, no job
-  queued when nobody listens, a failing receiver not failing the change; another
-  workspace's project refused, a row stored before the check inert (sabotaged — the
-  workspace condition removed — and it failed), deliveries and ping hidden from outsiders
-  and annotators; a ping answered with the receiver's reply; deliveries newest first.
-* mypy clean; the generated API types regenerated. `./scripts/check.sh` all fifteen steps
-  green: 940 server tests, 777 web, 16 SDK.
-
-Iteration 95:
-
-* `verify_desktop_shell.py`, all 18 checks passing locally; sabotaged (`choose_folder` and
-  `choose_files` returning nothing whatever was chosen) and exactly the two new ones failed.
-  A first attempt at that sabotage did not compile and so tested the unchanged binary —
-  caught because it passed, and redone in a form that compiled. Check a sabotage's build
-  before believing its run.
-* Web lint, types and build; the sidecar rebuilt with the new page.
-
-Iteration 94:
-
-* `verify_desktop_shell.py`, all 16 checks passing locally (Ubuntu 24.04, xdotool 3.20160805,
-  WebKitWebDriver 2.52.6), the two new ones included. Sabotaged — the shell's team-server
-  menu event renamed and *Use This Computer*'s forgetting removed — and exactly those two
-  failed.
-* On GitHub at `2ed6a57`: the WebDriver job, with `xdotool` installed, passed — the
-  menu checks included.
-
-Iteration 93:
-
-* `helm lint` and `helm template` (Helm 3.16.2, built from source here): the hook renders
-  with the S3 settings inline; with `existingSecret`, the credentials come from that Secret;
-  with `createBucket=false`, it is not rendered.
-* The hook's command with exactly the hook's environment — no database, no secret key —
-  against Versity Gateway: "Created bucket curvevision.", exit 0; again, "already exists",
-  exit 0; with credentials the store refuses, the 403 named and exit 1.
-* On GitHub at `2ed6a57`: *Helm chart installs and serves, in kind* passed with S3
-  starting empty — the bucket the upload used was the hook's.
-
-Iteration 92:
-
-* `cargo test` in the shell: 18 tests, including `resolve` each way it can go (built, absent,
-  blank, a release build ignoring the environment, a debug build preferring it) and
-  `a_python_made_signature_verifies`; `cargo clippy --all-targets -D warnings` and `cargo
-  fmt --check` clean.
-* `verify_desktop_shell.py` check 9, in its own launch against a local feed announcing
-  9.9.9: found, offered, a tampered download refused, another key's signature refused —
-  passing every time it was reached; each refusal's message is the one minisign gives for
-  that fault, so neither is a download or parse error passing for a refusal. The whole harness, four local runs: two passed all 14 checks, two hit the
-  check-3 window-swap flake described under *Known issues*, which predates this iteration.
-* `UpdateNotice.test.tsx`: no notice when unconfigured or current, the version and notes
-  when one is offered.
-* `scripts/updater_manifest.py` on a fake release (the three platforms' names as Tauri
-  writes them): the feed names each with its signature; a folder of unsigned files is
-  refused.
-* `./scripts/check.sh`: all fifteen steps green; 927 server tests (16 skip), 16 SDK, 777 web.
-
-Iteration 91:
-
-* `tests/api/test_saml.py`, 23 tests, against assertions signed with xmlsec by a test
-  provider's key: a first sign-in makes an account, the next finds it by NameID though the
-  email changed, an existing account is linked by email, the sign-in page offers it, the
-  metadata names the ACS; refused — unsigned, signed by another key, changed after signing,
-  a second unsigned assertion beside the signed one, the wrong audience, recipient, issuer
-  or destination, expired, unsolicited, answering a request older than ten minutes, a login
-  code without the tab's verifier, a code not made here, garbage; the policy settings; off
-  in the desktop shape. Three sabotages (validation ignored, any verifier accepted,
-  unsolicited accepted) caught by 9, 1 and 1 failures.
-* `tests/api/test_sso.py`, 17 tests, unchanged in substance after the account-linking move
-  (one expectation gained the two new sign-in options).
-* Web: `sso.test.ts` adds the SAML callback and the verifier's hash, recomputed in the test;
-  the generated API types regenerated and the contract check passing.
-* `scripts/verify_saml.py` in Chromium: 5 checks, every one passing. Sabotaged (the tab
-  keeps the wrong verifier) and the sign-in check failed — after a first attempt that
-  proved nothing: a sabotage that broke the build left the previous build in place, and
-  the harness passed against it.
-* `scripts/record_demo.py`: the video recorded; the COCO export it shows holds the six
-  annotations drawn in it.
-* `./scripts/check.sh`: all fifteen steps green; 927 server tests (16 skip: PostgreSQL, S3 and the
-  Datumaro round trips), 16 SDK, 775 web.
-
-Iteration 90:
-
-* `tests/unit/test_formats_datumaro_bridge.py`, 10 tests. Without Datumaro (the core suite):
-  the measured table names real shape types, nothing registers without Datumaro, a bridged
-  format declares what was measured, archive paths outside the archive are refused. With
-  Datumaro 1.13.11 (`datumaro.yml`): every measured format is offered; Datumaro's own format
-  keeps every shape it can hold, with occlusion, z-order, attributes and a mask pixel for
-  pixel; ImageNet folders as image labels; DOTA keeping a rotated box turned the right way;
-  items not in the task reported once; an unreadable dataset a warning. Two sabotages (the
-  rotation's sign, an ellipse built from the wrong corners) each caught.
-* `scripts/datumaro_bridge_probe.py --check`: the table matches a fresh measurement, 14
-  formats bridged.
-* `./scripts/check.sh`: all fifteen steps green; 904 server tests (16 skip: PostgreSQL, S3, and the
-  Datumaro round trips, which run in `datumaro.yml`), 16 SDK, 771 web.
-
-Iteration 89:
-
-* `tests/unit/test_formats_tfrecord.py`, 19 tests: CRC-32C against its published check value
-  and a bitwise reference at every alignment; the framing, and a damaged or cut record
-  refused; the encoding byte for byte against protobuf's own serialisation, every kind round
-  trip (negative and empty included), unpacked repeated values read, a cut message refused;
-  the label map in either quoting, `display_name`; the export's files, image, boxes, flags,
-  masks all-or-none; the import of an export, classes from the label map, sharded file names,
-  and everything unreadable reported while the rest imports.
-* `tests/api/test_import_fidelity.py`: TFRecord through the real import route — which found
-  the float32 noise now rounded away.
-* `scripts/verify_tfrecord.py` with TensorFlow 2.21.0 and Datumaro 1.13.11: 14 checks, every
-  one passing; four sabotages each caught (a broken checksum stops TensorFlow outright).
-  `verify_open_images.py` and the Open Images tests rerun after the shared rasteriser.
-* `./scripts/check.sh`: all fifteen steps green; 894 server tests (10 skip without PostgreSQL or
-  S3), 16 SDK, 771 web.
-
-Iteration 88:
-
-* `tests/unit/test_formats_open_images.py`, 15 tests: the files and the class list without a
-  header, a box normalised to six places with its flags (``-1`` for one never recorded), a
-  model's confidence kept, tags as human and machine image labels, a polygon as the mask it
-  covers and the box around it, a mask round-tripping pixel for pixel and arriving once with
-  its box's flags, safe mask names from names that are not file names; and on import the
-  dataset's own files (MIDs, a header, masks at half resolution naming their box), a label
-  verified absent, machine labels, images not in the task as one warning, and what cannot be
-  read reported while the rest imports.
-* `tests/api/test_import_fidelity.py`: an Open Images archive through the real import route,
-  at the size the task knows each image to be.
-* `scripts/verify_open_images.py` with Datumaro 1.13.11: 16 checks, every one passing; four
-  sabotages each caught, and three more against the unit tests (absent labels read as tags,
-  MIDs left as names, masks not scaled), each caught.
-* `./scripts/check.sh`: all fifteen steps green; 874 server tests (10 skip without PostgreSQL or
-  S3), 16 SDK, 771 web.
-
-Iteration 87:
-
-* `tests/unit/test_formats_cityscapes.py`, 20 tests: the layout and where the image goes,
-  Cityscapes' ids, colours and training ids, which shape wins a pixel, instances numbered per
-  class from 0, a crowd with no number, a licence plate listed and never drawn, boxes and
-  ellipses as their polygons, a mask pixel for pixel, a project's own labels after a
-  background; and on import an export's polygons in their order, the dataset's own names,
-  instance and label-id images as masks of exactly their pixels, `label_colors.txt` names,
-  and everything unreadable reported while the rest imports.
-* `tests/api/test_import_fidelity.py`: a Cityscapes archive through the real import route,
-  one frame from its polygons file and one from its instance image alone.
-* `scripts/verify_cityscapes.py` with cityscapesScripts 2.3.0 and Datumaro 1.13.11: 14
-  checks, every one passing, the module raising no deprecation warning. Sabotaged three
-  ways — instances numbered from 1, the drawing order reversed, a crowd given an instance
-  number — and each caught; the reversed order only on the frame with a mask, which is why a
-  unit test pins it too (and fails under the same sabotage).
-* `./scripts/check.sh`: all fifteen steps green; 858 server tests (10 skip without PostgreSQL or
-  S3), 16 SDK, 771 web.
-
-Iteration 86:
-
-* `tests/unit/test_formats_labelme.py`, 18 tests: each geometry in labelme's terms both
-  ways, a rotated box as its real corners and back, an ellipse that is not a circle as the
-  polygon tracing it, several points as one group, flags, description and tags, masks pixel
-  for pixel, and what cannot be read reported while the rest imports.
-* `scripts/verify_labelme.py` with labelme 6.3.1, 14 checks — every one passing. Sabotaged
-  (the circle written at twice its radius; the mask PNG reversed): each caught, the second
-  only after the test mask was made asymmetric — the first one was symmetric under a 180°
-  turn, so a reversed mask passed for it.
-* `tests/api/test_import_fidelity.py`: a labelme archive through the real import route, and
-  a native archive into a project with none of its labels. Both failed before the route
-  fix and pass after it.
-* `./scripts/check.sh`: all fifteen steps green; 837 server tests.
-* PR #37 on GitHub, `de4bab3`: the LabelMe and Ultralytics workflows green. The WebDriver
-  job on 24.04 failed for the first time — not on anything this iteration touched: check 3
-  asks each window for its address while the shell is closing the local one, and
-  WebKitWebDriver dropped the connection for the dying window. `_shows` took an HTTP error
-  as "not this window" but let a dropped connection end the run; it now takes both.
-
-Iteration 85:
-
-* PR #37 on GitHub, `50bba3d`: CI green — including the compose stack brought up and used
-  end to end (the first time), the `helm-install` kind job, and the server suite with
-  PostgreSQL and S3; the installers built on macOS, Windows and Linux. The WebDriver
-  harness, then still a step of the 22.04 installer job, failed there as described under
-  iteration 85; its own 24.04 job's result is recorded in the next session's notes if not
-  here.
-* `tests/unit/test_settings_from_environment.py`, `tests/unit/test_s3_presigning.py`,
-  `tests/api/test_dramatiq_broker.py` (fresh interpreters, as the worker and the API
-  start; the enqueue test against real Redis) and the fresh-process backup test in
-  `tests/api/test_backup.py`: each failed before its fix, as the deployment had.
-* `scripts/helm_smoke.py` against a server with a real Dramatiq worker on Redis here: the
-  queued job finished, nothing in the worker's log.
-* `tests/api/test_team_server_check.py`, 26 tests: addresses as a person types them become
-  origins, and what is not a web address (or carries a password) is refused before anything
-  is fetched; a team server is recognised with its version, a redirect to https is followed
-  and remembered, another desktop installation, a server whose database is down, something
-  that is not CurveVision, nothing answering and an untrusted certificate each get their
-  own sentence; the route is 404 on a shared server and needs the installation's
-  credential.
-* Rust (`cargo test`, 13): the address rules, the choice surviving a restart and a damaged
-  file meaning this computer, the credential script guarded by origin, the capability
-  granting every command to the local window and only to it, and the server stopped by
-  end-of-file rather than killed. `cargo clippy -D warnings` and `cargo fmt --check` clean.
-* `scripts/verify_team_server.py`, 11 checks, against the packaged server and a team server.
-  Sabotaged (the desktop installation accepted; the typed address handed to the shell):
-  3 checks failed, then green again after restoring and rebuilding.
-* `scripts/verify_desktop_shell.py`, 10 checks, the **built shell** over WebDriver under
-  Xvfb. First run: `invoke('connection')` refused, "not allowed" — the bug this iteration
-  fixed. After the fix, all nine pass. Sabotaged (the capability granted to the team window
-  too; a payload injected into it): the two isolation checks failed, and the output showed
-  the team server's page reading this computer's token through the shell.
-* Check 8, added after: IndexedDB written in the first launch and read back in the third,
-  on this computer's origin. Sabotaged (the webview's data folder removed between
-  launches): that check failed, and only that one.
-
-Iteration 84:
-
-* The installers workflow on GitHub, on `dad342d`: `.deb`/`.rpm`/`.AppImage`, `.dmg` and
-  the NSIS `.exe` all built; the `.deb` installed, its server started, the health check in
-  local mode and the editor's HTML read from it. The two runs before were red on all three
-  platforms (`aiosqlite` missing) and then on Windows (the orphaned server) — both fixed.
-* `tests/unit/test_packaging.py` pins the default database's driver to the required
-  dependencies.
-* Versity Gateway v1.8.0 built from source here (`go install`): `tests/api/test_s3_storage.py`
-  (storage-init creating the bucket and saying so again; put, get, stream, a presigned URL
-  fetched as is, append, delete) passes against it, and `scripts/helm_smoke.py`'s whole
-  flow passes against a server on S3 through it, with the gateway's metadata in a sidecar
-  directory.
-
-Iteration 83:
-
-* `scripts/helm_smoke.py` against a real server here. On GitHub, on `50bba3d`: the
-  `helm-install` job green — every pod ready, the release used through its web service
-  (sign-up, an image uploaded and read back, an annotation exported as COCO, a background
-  job run by a worker), a backup from inside the cluster, `helm upgrade`. It took five
-  runs and found five bugs to get there; see iteration 85's *Deployments that had never
-  started*.
-
-Iteration 82:
-
-* `sdk/typescript/test/client.test.ts` (the client against a recording `fetch`: bearer
-  token, path built from the schema, a token function asked per request, a problem
-  document thrown as `CurveVisionError`) and `test/live.test.ts` **against a real server**
-  started by `scripts/with_server.py` (a project created with a label and read back; a 404
-  with the server's reason): 5 passing. `npm pack --dry-run`: 5 files, 19 kB.
-* `scripts/api_types.py` writes both copies from one OpenAPI document and `--check`s both;
-  the client's is generated with `--default-non-nullable false`, because otherwise a
-  request had to send every field the server defaults (found by the live test's
-  `labels: [{ name: 'car' }]` failing to typecheck).
-* `check_notices.py` now reads the client's `package.json`; it caught `openapi-fetch`.
-* `./scripts/check.sh` runs the client's typecheck and its tests against a real server;
-  green. CI's SDK job does the same.
-* Iteration 81 on GitHub: CI and all 33 browser harnesses green, `verify_sso.py` included.
-
-Iteration 81:
-
-* `tests/api/test_sso.py`, 17 tests against a provider in the same process that checks
-  PKCE and the client secret and signs RS256 ID tokens: a first sign-in creates the
-  account and a second finds it; a verified email signs into the existing account and an
-  unverified one never does; a new account joins the default workspace; `return_to` stays
-  on this site; refused — a wrong nonce, audience, issuer, an expired token, a token signed
-  with a key the provider does not publish, a forged `state`, a code spent twice, a domain
-  not allowed, a new person when accounts are not created; `/auth/options` tells the page
-  what to offer, and `oidc_only` turns passwords off.
-* `scripts/verify_sso.py`, in Chromium against the real server and a provider the script
-  runs: the button is offered, the round trip lands signed in on the projects page as the
-  account the provider's email made, a callback this tab did not start is refused in the
-  browser, and a cancelled sign-in says so. Added to `browser.yml`.
-* `sso.test.ts`: the callback check, six cases. Full server suite green; the migration
-  checked against the models by the suite.
-* The Helm chart gains the SSO settings; lint and kubeconform still clean.
-* Iteration 80 on GitHub: every job green, including the new `helm` job and the web
-  image's `nginx -T` check.
-* Full `./scripts/check.sh` green.
-
-Iteration 80:
-
-* `helm lint`, and `helm template` piped through `kubeconform -strict` against the
-  Kubernetes 1.30 schemas: 9 resources valid with an ingress and the chart's own Secret, 7
-  with `existingSecret`. Without its required values the chart refuses with the value to
-  set. Helm built from source here (`get.helm.sh` is blocked from this container); CI uses
-  `azure/setup-helm` and the same commands, in a new `helm` job.
-* The web image's nginx config became a template (`deploy/nginx.conf.template`); CI's
-  Docker job now loads the built image and checks `nginx -T` proxies to `api:8000` by
-  default and to a release's own API service when told. Not run here: no Docker daemon.
-* **Not verified: an install into a running cluster.** Said so in `OPERATIONS.md` and the
-  roadmap.
-* Iteration 79 on GitHub: CI green, including the new SQLite→PostgreSQL restore step.
-* Full `./scripts/check.sh` green.
-
-Iteration 79:
-
-* `tests/api/test_backup.py`: a migrated desktop installation seeded through the API (a
-  skeleton label with its joints, images, a model's pending suggestion, a track, a tagged
-  frame, a released version) is backed up, restored into a fresh installation, provisioned,
-  and read back through the API — projects, labels, annotations, both frames' bytes, and an
-  export of the release — **equal to before**. Into SQLite and into **PostgreSQL 16**
-  (installed and started in this container; `ci.yml`'s PostgreSQL job runs it too). Refused:
-  an installation with rows in it, one at another schema revision, an archive with a
-  damaged object, a tar that is not a backup. And the commands themselves, `backup
-  --desktop` and `restore --desktop`, round-trip a desktop data directory and refuse a
-  second restore.
-* Iteration 78 on GitHub: CI green.
-* `docker compose config` valid with the new `/backups` volume.
-* Full `./scripts/check.sh` green.
-
-Iteration 78:
-
-* `tests/api/test_tracing.py`, against OpenTelemetry's in-memory exporter: a request is
-  a trace named by its route template, with its SQL statements as spans in the same trace;
-  `/metrics` and the health check make none; a background job is a span in the trace of
-  the request that queued it; a JSON log line written in a span carries that span's
-  `trace_id` and `span_id`; off, nothing is configured. Full server suite green with it.
-* **Found writing them:** the SQLAlchemy instrumentation declares `sqlalchemy < 2.1`, and
-  against the 2.1.1 installed here it instrumented *nothing*, saying so in one log line.
-  `skip_dep_check=True`, and the SQL-span test is what would catch a release where its
-  hooks stopped working.
-* `scripts/check_notices.py` caught the five new packages missing from
-  `THIRD_PARTY_NOTICES.md` (and the dev extra naming its own package); both fixed.
-* Iteration 77 on GitHub: every CI job green, and the `clamav` job's clamd — the official
-  image, real signatures — logged `Eicar-Test-Signature FOUND` for the test's stream.
-* Full `./scripts/check.sh` green.
-
-Iteration 77:
-
-* `tests/api/test_content_scanning.py`, 13 tests. **Against a real clamd** (ClamAV 1.4,
-  installed here with `apt`; `freshclam` cannot reach `database.clamav.net` from this
-  container, so clamd ran one custom hash signature for the EICAR test file — a real
-  clamd, a real `INSTREAM`, one signature): a clean PNG is clean, EICAR is found and
-  named, a file of several chunks is scanned. Against an in-process stand-in that records
-  the framing: the whole file arrives in length-prefixed chunks after `zINSTREAM\0`, a
-  `FOUND` reply names the signature, an `ERROR` reply is not clean. Through the API with
-  the scanner replaced: infected is a 422 naming the signature and stores nothing,
-  unscannable is a 503 and stores nothing, clean is stored; `fail_open` accepts the
-  unscannable. A clamd that is not there is an error, never a pass.
-* `ci.yml` gains a `clamav` job against the official `clamav/clamav:stable` image with its
-  real signatures — the first run on GitHub is the check that the official EICAR signature
-  is matched too.
-* Iteration 76 on GitHub: CI green, its new *Rate limit shared through Redis* step
-  included.
-* `docker compose config` valid with and without `--profile scanning`.
-* Full `./scripts/check.sh` green.
-
-Iteration 76:
-
-* `tests/api/test_rate_limit.py`, the limiter's first tests: in memory, the request past
-  the limit is a 429 problem with `Retry-After`, each token has its own limit, and two app
-  instances each allow the whole limit (the defect, pinned); **through a real Redis**
-  (`redis-server` 7 in this container; a `redis` service in `ci.yml`, as PostgreSQL has),
-  two app instances enforce one limit between them and each token keeps its own; and with
-  Redis unreachable, requests are let through (fail open).
-* The CSRF marker checked against the code before rewriting it: the server sets and reads
-  no cookie (`grep` for `set_cookie`, `request.cookies`: none), and the web client sends a
-  bearer header.
-* Full `./scripts/check.sh` green.
-
-Iteration 75:
-
-* `test_label_schema.py::TestEditingAttributes::test_a_default_the_server_fills_in_is_stored_as_its_type`:
-  a checkbox, number, select and text default filled in by the server come back as
-  `False`, `3.0`, `"led"`, `"none"`; it failed first with `'false'`. Full server suite:
-  725 passed, 1 skipped (the PostgreSQL variant without its URL).
-
-Iteration 74:
-
-* `verify_save_refusals.py` claims 9 and 10: Submit pressed while its save fails (a 500
-  injected with `page.route`), and pressed while a save the server refuses is held on the
-  wire. **Against the iteration-73 editor both submitted the job** (`new → submitted`,
-  `in_progress → submitted`; claim 10 puts the job back first so it is checked on its own);
-  both pass now, the job's state read from the API.
-* `review.test.ts`: `submitBlocker`, the rule Submit applies, three tests.
-* Rebuilt sidecar: `verify_save_refusals`, `verify_job_review`, `verify_attribute_values`,
-  `verify_crash_recovery` pass. Full `./scripts/check.sh` green.
-
-Iteration 73:
-
-* **Reproduced in a browser first.** `verify_attribute_values.py` claim 2b holds the new
-  box's first save open (`page.route`), types into its panel, then lets the save through:
-  against the editor before this iteration (fix stashed, web and sidecar rebuilt) the box
-  saved as `{}`. Claim 2c holds a save of an existing box open, types again, fails the held
-  request with a 500, and lets the retry through: against the editor with only the first
-  fix it fails, the retry sending the older value. Both pass with the fixes.
-* **An intermittent harness failure was the app's.** `verify_attribute_editor.py`'s last
-  step failed once in four local runs, saying (thanks to iteration 70's diagnostics) that
-  the box was never selected; its screenshot showed the frame unfitted, at 100% in the
-  corner. `engine.test.ts` pins the cause — a fit asked of a canvas with no size yet — and
-  fails without the fix (`fitWhenSized`); with it, eight runs out of eight pass.
-* `drafts.test.ts`: four tests of `savedForm`, the one rule both fixes share — an edit to
-  a drawn object goes under the server id once its first save has answered, and is the
-  creation itself until then — including the crash copy, which keeps it either way.
-* Against the rebuilt sidecar, every harness that saves from the editor:
-  `verify_attribute_values`, `verify_crash_recovery`, `verify_save_refusals`,
-  `verify_attribute_editor`, `verify_tool_sync`, `verify_mask_brush`,
-  `verify_track_canvas_edit`, `verify_keyframe_editing`, `verify_cuboid`,
-  `verify_scissors`, `verify_skeleton_tool`, `verify_tracked_skeleton`,
-  `verify_auto_annotate`, `verify_shape_frame` all pass; then **all 32 harnesses in
-  `browser.yml`, against the final build: 32 passing.**
-* Iteration 72's commit on GitHub: `ci.yml`, `ultralytics.yml` and all 32 browser
-  harnesses green (dispatched).
-* Full `./scripts/check.sh`: green (725 server collected, 762 web).
-
-Iteration 72:
-
-* `tests/api/test_lossless_round_trip.py`, eight tests through the API — draw, export,
-  import into a second project, read back: a manual shape, a pending suggestion
-  (`model`, 0.7) and an accepted one (`model`, none) each come back as they were; a tag
-  with its attributes and provenance; a rectangle track with keyframes on 0 and 3 and a
-  departure on 5, and a polygon that gains a vertex between keyframes on 0 and 4, each
-  with exactly those keyframes, through the native format and through CVAT XML (whose two
-  decimals the reproduction tolerance absorbs); a `keyframe="0"` frame interpolation does
-  not reproduce kept as a keyframe; an import from CVAT XML still claiming no provenance.
-  **Seven fail against the code before this iteration**; the eighth is a guard, and held
-  before too.
-* `test_export_conformance.py` pins CVAT XML's `keyframe="0"` on a frame between keyframes.
-* `test_import_fidelity.py`: three expectations changed, each because the old one encoded
-  the loss — keyframes on every frame of a round trip (now the drawn ones), and the CVAT
-  file's `keyframe="0"` frame that says `occluded="1"` (now kept, where CVAT drops it: see
-  the test's docstring). Writing the job-split test's new path found a real defect, fixed:
-  a departure right after a part's entering shape was stripped as a leading one.
-* `merge._with_track_id` rebuilt a record field by field and would have reset `keyframe`;
-  it is `dataclasses.replace` now.
-* `ci.yml` and `ultralytics.yml` dispatched on iteration 71's commit: both green on GitHub.
-* Rebuilt sidecar: `verify_annotation_import`, `verify_cuboid`, `verify_tracked_skeleton`
-  and `verify_track_timeline` pass.
-* Full `./scripts/check.sh`: green (725 server collected, 756 web).
-
-Iteration 71:
-
-* **CVAT read first**: `load_anno` in `cvat/apps/dataset_manager/formats/cvat.py` (only
-  `keyframe="1"` shapes are kept; an `outside` keyframe is kept as the departure) and
-  `_slice_track` in `annotation.py` (a track split across jobs gets the interpolated shape
-  on each part's boundary; leading departures are dropped). The import now does both.
-* `tests/api/test_import_fidelity.py`: five new tests through the import route —
-  interpolated between two keyframes, checked through an export of the result (frame 2
-  halfway, frame 5 held); a `keyframe="0"` frame not made a keyframe; an `outside`
-  keyframe ending a run and a later keyframe starting one; a track split at a job boundary
-  carrying on moving into the next job; a one-frame track closed at once a shape, one left
-  open a track. **All five fail against the old code**, as does the rewritten CVAT-file
-  test, whose expectation was the old rule's and is now CVAT's (held on frame 5, frame 1
-  interpolated rather than a keyframe).
-* A gapped track round-trips through the native format, CVAT XML and MOTChallenge, and
-  comes back absent where it was absent. With the new reader and the old exporter, the
-  CVAT XML case fails; `test_export_conformance.py` pins the export itself (an `outside`
-  keyframe on the first frame of each gap and after the last run).
-* MOTChallenge and the native format keep "a gap is the object leaving": both list a
-  track on every frame it is on and on no other.
-* `verify_annotation_import.py` (imports a CVAT XML track) and `verify_cuboid.py` (exports
-  CVAT XML) against a rebuilt sidecar: both pass.
-* Full `./scripts/check.sh`: green (716 server collected, 756 web).
-
-Iteration 70:
-
-* **The CI failures, read from the runner logs**: every `main` run of `browser.yml` since
-  10-08 failed three or four of `verify_mask_brush`, `verify_attribute_values`,
-  `verify_attribute_editor`, `verify_save_refusals` — each a 30-second timeout clicking a
-  disabled Save, except `verify_attribute_values`, where a new box was saved with `{}`
-  instead of the value typed into it. All passed locally, so the difference was timing.
-* **Reproduced deterministically**: waiting 4.5 s (one autosave flush) after drawing a box
-  made its attributes panel disappear, every time, and the value typed afterwards was never
-  saved. `scene.test.ts` gains two tests (one failing first). The fix needed a second pass:
-  a drawn box's `id` and the `clientId` it is saved under are different values.
-* `verify_attribute_values` now waits past an autosave on purpose and checks the panel is
-  still there; against the old editor (fix stashed, rebuilt) it fails, and passes with it.
-* `save_now` in `scripts/screenshot.py` replaces five unconditional Save clicks.
-* **All 32 harnesses in `browser.yml`, run locally against the packaged app: 32 passing.**
-* **On GitHub's runners, first dispatch (run 38279585168, `cd3fc42`): 31 of 32.** The one
-  left, `verify_attribute_editor`, said its last editor move was "refused" — but before
-  `save_now` the same step had timed out on a Save that stayed *disabled*, so no save was
-  sent at all: the drag had landed on the canvas before the job's box was on it (a fixed
-  1.2 s wait after loading). Not reproducible locally, even with Chromium's CPU throttled
-  6×. The step now waits for the box to be listed in the objects panel, and its failure
-  names which way it failed — refused with the server's answer, never selected, or selected
-  but not moved (checked by a copy that clicks off the box: "never selected").
-* **On GitHub's runners, second dispatch (run 38282080179, `0b6b38e`): all 32 harnesses
-  passing** — the first green `browser.yml` since 10-08. (Before it, the one harness alone:
-  run 38281668412, green.)
-* Full `./scripts/check.sh`: green (756 web).
-
-Iteration 69:
-
-* `tests/api/test_joint_repair_migration.py`, on a real migrated installation: data made
-  through the API, three rows rewritten the old ways with SQL (joints by name and out of
-  order; a skeleton on a label with no joints; a keyframe carrying another project's ids),
-  then migrated down past the repair and up, and read back through the API. It failed
-  before the migration existed (the by-name row came back raw). **Runs on SQLite and on
-  PostgreSQL 16** (`CURVEVISION_TEST_POSTGRES_URL`; CI's PostgreSQL job now sets it). The
-  PostgreSQL run failed first — the migration declared `created_at` as a naive `DateTime`,
-  and asyncpg refuses an aware value for it — and passes with the app's `UTCDateTime`.
-* The type contract: with `WithoutJoints` gone, mistyping `ApiSkeletonElement.label_id`
-  gives five `contract.ts` errors; restored, none.
-* `test_the_newest_migration_runs_in_both_directions` drove whatever was newest (`-1`),
-  which stopped being the index migration it asserts about; it now names that revision.
-* Full `./scripts/check.sh`: green.
-
-Iteration 68:
-
-* **Server**: `TestTrackedSkeleton` (4, two failing first: joints frozen, joints paired by
-  position) and `test_a_tracked_skeleton_s_joints_move_between_keyframes` (API, through the
-  per-frame endpoint and a COCO export; fails without the fix with the frame-0 joints).
-* **Editor**: `trackedSkeleton.test.ts` (7 — interpolation with the server's vectors,
-  drawing, saving with joints, adding a keyframe, a placed keyframe, a departure; all 7 fail
-  with the four source files stashed) and two in `tools.test.ts` (moving a skeleton,
-  dragging one joint past a skipped one; both failed first).
-* **Browser**: `scripts/verify_tracked_skeleton.py`, 7 checks, all passing on the packaged
-  app. Against the old editor (fix stashed, rebuilt) four fail: nothing drawn at the
-  interpolated joints, no keyframe saved, the untracked move saving nothing. Its first run
-  had one check wrong — the frame-0 nose is where this frame's label chip is drawn — and the
-  check was moved to the frame-0 tail, not loosened.
-* Full `./scripts/check.sh`: green.
-
-Iteration 67:
-
-* **Ultralytics 8.4.175 with PyTorch 2.14.1**, from PyPI into a scratch environment with the
-  server package: `scripts/verify_ultralytics.py`, 15 checks, all passing. For detection
-  (boxes only, and with a polygon), segmentation, OBB, pose and classification, Ultralytics'
-  `check_det_dataset`/`check_cls_dataset` accept the archive, `YOLODataset` and
-  `ClassificationDataset` load every image (`0 corrupt`) with labels equal to values
-  computed from the source geometry, and one epoch of each trains through validation (from
-  `yolo11n*.yaml`, no weights downloaded). Run from a working directory outside the export.
-* **The script's first run failed**, before any fix: `images not found, missing path
-  '/home/user/CurveVision/images/val'` — the `path: .` defect.
-* **Sabotage, so the checks are known to fail**: with the iteration-66 mixed-rows bug
-  restored and `path: .` put back, four checks fail by name — Ultralytics 8.4 refuses a
-  file mixing box and segment rows outright ("labels mix segment and detection rows", every
-  such image dropped as corrupt), and the OBB and pose yaml cannot be found. Restored.
-* `tests/unit/test_export_conformance.py` gains 9: `flip_idx` derived and refused, the val
-  split for `yolo`/`yolo_obb`/`yolo_pose`, no `path:` key in any `data.yaml`, and the
-  classification README asking for `val/` only without one. The `flip_idx`, split and
-  `path` tests failed before their fixes; the README test was checked by stashing the fix.
-* `verify_workspace.py` was claimed (iteration 66) to run nightly and was not in
-  `browser.yml`; it also assumed a `server/.venv` a runner does not have. Both fixed; it
-  has not yet run on a runner.
-
-Iteration 66:
-
-* **Readers.** A rich dataset (tracks, a rotated box, a polygon, a mask, a skeleton with
-  visible, occluded and absent joints, a polyline, attributes) exported through every format
-  and read by Datumaro 1.13.11: VOC, KITTI, MOTChallenge, segmentation and COCO load with the
-  right labels and boxes. CVAT XML was then read by **CVAT's own extractor** (CVAT's
-  `develop` `formats/cvat.py`, against `cvat-ai/datumaro`, Django stubbed) in both modes:
-  every box, the rotated box with its rotation, polygon, polyline and the skeleton with
-  `head`/`hand`/`foot` as visible/hidden/absent come back. Datumaro's own CVAT reader cannot
-  read skeletons (it parses their joints as track shapes) or masks inside tracks, which CVAT
-  itself writes; those are Datumaro's limits, recorded under *Known issues*.
-* `tests/unit/test_export_conformance.py` (17), each against the reader's rule; the YOLO
-  ones restate Ultralytics' `img2label_paths`, the [0, 1] range, the class bound and the
-  per-task row widths.
-* **The escalation**, reproduced first: as an admin, `PATCH` of their own membership to
-  `owner` answered 200 and adding a newcomer as `owner` 201. `TestWhoManagesWhom` (5).
-* **Reclaiming media**: `tests/api/test_deletion.py` (3) fail with the new enqueue removed —
-  checked by doing exactly that, then restoring.
-* **Reproducible releases**: `TestAReleaseIsReproducible` (5) — an edit after release does
-  not reach the release's export while it does reach the project's; images by hash; a draft
-  exports live; an altered frozen copy is refused; deleting the project deletes the copies.
-  `read_view` is pinned as the exact inverse of the native export.
-* **Browser**: `scripts/verify_workspace.py`, 20 checks, all passing — against the real
-  server (uvicorn, SQLite, the built bundle) as an admin, then the packaged desktop server.
-  Its screenshots found two things the tests could not: "1 frames · 1 annotations", and the
-  delete form squeezed beside the task's status badge. Both fixed.
-* Full `./scripts/check.sh`: green (690 server, 16 SDK, 745 web). It caught one test
-  written against the old behaviour — the local-media collector test called the collector by
-  hand after a delete, which now runs it — updated to assert the same thing directly.
-
-Iteration 65:
-
-* `tests/unit/test_coco_reference.py` (9) and `tests/api/test_coco_export.py` (1), written
-  first: on the old exporter six fail — the missing mask, the unrotated `bbox`, the stale
-  absent joint and `num_keypoints`, and the end-to-end export. With the fix, pycocotools
-  loads every export, rasterises every segmentation, the mask is pixel-identical after
-  COCO's RLE (an L-shape, so a transposed decode cannot pass), a compressed RLE made by
-  pycocotools' own encoder reads back identically, and `COCOeval` gives AP 1.0 on boxes,
-  masks and keypoints.
-* The YOLO Pose absent-joint test failed first (`0.950000` where `0.000000` belonged).
-* What the tests themselves had wrong, for the next person: pycocotools cannot segm-evaluate
-  a category holding a box written with `segmentation: []` (as CVAT and Datumaro write
-  boxes), and keypoint evaluation needs per-joint sigmas for a non-COCO skeleton.
-* `./scripts/check.sh`: **all thirteen pass** — 658 server, 15 SDK, 718 web.
-
-Iteration 64:
-
-* `annotationImport.test.ts` (7). `contract.ts` now holds `AnnotationImportResult` to
-  `ImportResultOut`.
-* `verify_annotation_import.py` (10 checks) against the packaged server, importing an
-  archive written as CVAT writes one. Its first run failed one check and was right to: a
-  CVAT XML track lands in a task whose files are named differently, because CVAT places
-  tracks by frame number. The panel's copy said frames match by file name; it now says which
-  formats match how, and the "nothing matched" step uses COCO. One sabotage build (replace
-  sendable unticked, the client always sending `append`, tracks left out of the summary)
-  failed exactly those three checks; the restored build matches the clean bundle hash.
-* `./scripts/check.sh`: **all thirteen pass** — 647 server, 15 SDK, 718 web.
-
-Iteration 63:
-
-* `tests/unit/test_hosted_vision.py` (22): answer reading (fences, case, swapped corners,
-  percentages, no JSON), image downscaling, Claude through the real SDK on an `httpx2` mock
-  transport (image block, schema, `fallbacks` + beta header on Opus 5.5 and not on Haiku
-  5.5, refusal, wrong key, unknown model), and the OpenAI-compatible provider (data URL, no
-  `response_format`/`temperature`, answer in parts, model-list filtering, wrong key and
-  base URL). The first run caught a real bug: rounding the downscaled size landed 102
-  pixels over the 1.15-megapixel cap; it floors now.
-* `test_model_registration.py::TestHostedModels`: discover, register and run a hosted model
-  through the API; the box lands in the frame's pixels and the prompt names the project's
-  labels.
-* `verify_hosted_model.py` (15 checks) against the packaged server and a real localhost
-  OpenAI-shaped service, through *Other OpenAI-compatible service*. Made to fail first: one
-  sabotage build (unscaled boxes, no non-chat filter, no privacy note, no class names in the
-  prompt) failed exactly those four checks. `verify_model_registration.py` updated for the
-  new tab and passing.
-* The packaged desktop server builds with the SDK in it and passes its smoke test.
-* `./scripts/check.sh`: **all thirteen pass** — 647 server, 15 SDK, 711 web; notices cover
-  `anthropic`, `httpx2`, `jiter`, `docstring-parser`.
-* **Not done: any call to a real service.** No key was available.
-
-Iteration 62:
-
-* `tests/api/test_import_fidelity.py` (8) written first; all seven that existed then failed
-  on the old route — no track came back from any format, and the CVAT file's track frames
-  came back as loose boxes. The eighth (a track crossing a job boundary) was added with the
-  fix. Two rules were then sabotaged one at a time: no `outside` keyframes fails five tests,
-  no attributes kept fails four.
-* The first fix failed both CVAT XML round trips: its exporter writes a standalone shape as
-  a one-frame track when the dataset has tracks (CVAT's own convention), so it came back as
-  a track. One-frame tracks are now shapes.
-* `pytest tests/api tests/unit/test_formats*.py` and the SDK suite pass;
-  `./scripts/check.sh`: **all thirteen pass** — 624 server, 15 SDK, 699 web; `api types`
-  regenerated for `ImportResultOut`.
-* No browser harness: nothing in the application reaches import yet (the next best action).
-
-Iteration 61:
-
-* `tests/api/test_model_registration.py` (10) written against the route before it existed:
-  all ten fail on the old server and pass on the new. `registration.test.ts` (13) for the
-  form's rules.
-* `verify_model_registration.py`, against the packaged server and a real localhost model
-  server that wants a key: **24 checks pass**. Each was made to fail first, in three
-  sabotage builds (each confirmed to compile, by bundle hash): no link in the empty panel;
-  discovery's model id dropped; the key not part of "connected"; the key left out of the
-  registration; `config` (with the key) added to `ModelRegistrationOut` together with the
-  card rendering the model; and the editor listing every workspace's models. The first
-  build's config sabotage passed — the key sabotage had already removed the key it would
-  have leaked — so it was rebuilt alone, and then failed both key checks. Restored builds
-  match the clean bundle hash.
-* The workspace check found a harness bug, not a product one: with two workspaces the
-  Models page opens on the first, and the removal step removed the other one's model. The
-  step now picks the workspace.
-* `verify_auto_annotate.py` still passes (33), after the panel's change.
-* `./scripts/check.sh`: **all thirteen pass** — 616 server, 15 SDK, 699 web; `api types`
-  regenerated for the two new schemas, and the contract covers both.
-* Not done: the page was not driven as an annotator (the desktop shape has one person); the
-  rank is pinned by the API test and `canRegisterModels`.
-
-Iteration 60:
-
-* Reproduced first, as tests that failed before the change:
-  `TestImportingSkeletons` (COCO stored `{"name": "nose", ...}` with no `label_id`; the
-  native format stored the source project's joint ids; a label the import created had no
-  children), the inference test (`KeyError: 'label_id'` — the model's joints stored as sent),
-  `test_a_skeleton_label_comes_back_with_its_joints` (500 on `POST` without the
-  `_label_out` fix), and five of the six in `tests/unit/test_http_provider.py` (the sixth,
-  joints in pixels kept as sent, is a guard that passes either way).
-* `./scripts/check.sh`: **all thirteen pass** — 606 server, 15 SDK, 686 web. `api
-  types` unchanged: no response schema changed.
-* No browser harness: the editor was not changed, and what it reads was pinned at the API.
-  Not done: importing a real third-party COCO keypoints file (the tests round-trip this
-  project's own COCO export, which is what the reader is written against).
-
-Iteration 59:
-
-* `./scripts/check.sh`: **all thirteen pass** (the new step is `api types`) — 591 server,
-  15 SDK, 686 web.
-* Both directions bite. Renaming `z_order` in `ApiShape` makes `tsc -b` *and* `npm run
-  typecheck` (what CI's web job runs) fail with `["missing", "zorder"]`; renaming a field
-  of a server schema makes `scripts/api_types.py --check` exit 1. Both restored.
-* Typing `elements` on the server made the contract hold with no exception, and the server
-  suite passed — but the change was reverted on reading the import path, which stores
-  joints the strict type would refuse on read (see *Next best action*). Not run: CI's new
-  "API types match the server" step, which only runs on GitHub.
-
-Iteration 58:
-
-* `TestAResentCreate` (3 tests) written first: the resent shape failed with an
-  `IntegrityError` on `uq_shape_client_id` before the change. All three pass after, and all
-  three fail again with the client-id lookup disabled.
-* `./scripts/check.sh`: **all twelve pass** — 591 server, 15 SDK, 686 web. No browser
-  harness: nothing the editor sends changed, and it could not reach the defect.
-
-Iteration 57:
-
-* `./scripts/check.sh` after: **all twelve pass** — 588 server, 15 SDK, 686 web (no unit
-  change: `draftToPayload` already carried `required`, and was already tested for it).
-* `verify_attribute_editor.py` gained step 7b. Against the build before the change, exactly
-  its two new checks fail (no control to tick). Against the new build (`index-D7GUoz04.js`)
-  all checks pass, as do `verify_label_schema` and `verify_save_refusals`.
-
-Iteration 56:
-
-* `./scripts/check.sh` on arrival (branch restarted from `origin/main` after #26 merged):
-  **all twelve pass** — 584 server, 15 SDK, 671 web. After: **all twelve pass** — 588
-  server (4 new, `TestTheSamePortAcrossLaunches`), 15 SDK, 686 web (15 new: 14 in
-  `drafts.test.ts`, 1 in `unsaved.test.ts`).
-* Server sabotage: without `SO_REUSEADDR` in the probe, exactly "a port the last run just
-  let go of is reused" fails (the TIME_WAIT case); with the remembered port ignored, the
-  three tests that depend on it fail. Restored.
-* `scripts/verify_crash_recovery.py`, 10 checks. Against the pre-change build (saved before
-  any edit, `index-C6upVjdo.js`): 8 fail — nothing is offered, and the relaunched server
-  comes back on another port; the two that pass are guards against offering too much, which
-  a build that offers nothing trivially meets. Against the final build
-  (`index-B55s3UYP.js`): all 10 pass. One combined sabotage build (`index-O2zLKjtu.js`:
-  restore without the client-id check, and the server ignoring its remembered port): exactly
-  the landed-unheard check (the offer read "2 changes") and the two desktop checks fail.
-* The first run on the new code failed two checks, both found and fixed rather than
-  explained away: the restored box was not drawn while saves failed (`restore` saves at
-  once, and `unsavedOn` did not include the batch in flight); and the relaunch took a new
-  port because `process.kill()` had killed only the packaged binary's bootloader, leaving
-  its server child holding the port — a harness fault, fixed with `crash()`.
-* On the build before the last two small changes (`index-Dq2XEwlK.js`: restore's error
-  message and the notice's grammar), every check passes in `verify_crash_recovery`,
-  `verify_save_refusals`, `verify_track_canvas_edit`, `verify_attribute_values`,
-  `verify_attribute_editor`, `verify_shape_frame`, `verify_keyframe_editing`,
-  `verify_label_schema`, `verify_mask_brush`, `verify_skeleton_tool`, `verify_cuboid`,
-  `verify_tool_sync`, `verify_job_review`, `verify_local_import` and
-  `verify_resumable_upload`; on the final build, `verify_crash_recovery` and
-  `verify_save_refusals` again. No `curvevision-local` left running after any of them.
-
-Iteration 55:
-
-* `./scripts/check.sh` on arrival (branch restarted from `origin/main` after #25 merged):
-  **all twelve pass** — 582 server, 15 SDK, 653 web.
-* The defect reproduced first, in a browser against the packaged pre-change build: a `car`
-  box with a required `plate` → `422 Attribute 'plate' is required`; a `sign` drawn after
-  it → 422 again, and again on the timer; the server held 0 shapes; the banner named the
-  attribute and no object.
-* Server: `pytest tests/api/test_workflow.py -k TestAnnotationEngine` — 10 pass. With
-  `_entry` made a no-op, both new tests fail. Restored.
-* `./scripts/check.sh` after: **all twelve pass** — 584 server (2 new), 15 SDK, 671 web
-  (18 new: 3 engine, 6 `attributeValues`, 3 `refusals`, 6 `unsaved`).
-* `scripts/verify_save_refusals.py`, 14 checks. Against the pre-change build (the 12 it had
-  then): 10 fail — every check but "mounts" and "raises nothing". Against the final build:
-  all 14 pass. Sabotage A+C, one build (`index-BfeNfpst.js`: overlay emptied, seeding
-  removed): exactly "still on the canvas after that save", "after that save the bus still
-  shows the route cleared" and the van check fail, plus the two fix checks that depend on
-  them. Sabotage B (a held object never released): **the first attempt did not compile**
-  (`web exit 1`, a narrowing to `never`) and the sidecar packaged the previous bundle —
-  caught by the exit status; redone (`index-dMuKk8-_.js`): exactly the two "fixing it saves"
-  checks fail. The Submit check failed on the build without the guard and passes with it;
-  the deletion check failed on the build without the translation (`[150, 150] → [150, 150,
-  250]`: the deleted box still there, the next never saved) and passes with it. Its first
-  draft **could not fail** (it counted boxes) — see `docs/CONTRIBUTING.md`.
-* `verify_track_canvas_edit.py` **failed once**, two checks with a 422 on every later save,
-  in about fourteen runs this session. Twelve re-runs (six on the pre-change build, six on
-  the new) did not repeat it. A scratch probe holding the editor's reads back two seconds
-  reproduced the same signature every run — `deleted_shapes: ["local-…"]` → 422, every save
-  after — which check 8 above now pins. That the one failure took exactly this road is
-  inferred from the signature, not proven.
-* After the translation fix it **failed once more, differently**: "the never-saved shape was
-  lost although its deletion was undone". Cause: the harness's own premise. The 4-second
-  autosave saved the box before its Delete, the reload landed before the Ctrl+Z and cleared
-  the undo stack, and the deletion — now sent correctly — deleted it. (Before this
-  iteration the same race poisoned every later save instead.) The step now repeats an
-  attempt an autosave went out during; in the next four runs one attempt was repeated, and
-  all four passed. The same race showed a real display bug, fixed: after that reload the
-  deleted box reappeared until the next save, because the overlay hid it by its local id.
-* `./scripts/check.sh` on the final code: all twelve pass. On the final build
-  (`index-C6upVjdo.js`): `verify_save_refusals` and `verify_track_canvas_edit` (four runs)
-  pass. The build before the last two fixes (`index-StK0f35Z.js`, differing only in the
-  overlay's deleted ids and the notice's wording) also passed `verify_attribute_values`,
-  `verify_attribute_editor`, `verify_shape_frame`, `verify_keyframe_editing`,
-  `verify_label_schema`, `verify_mask_brush`, `verify_skeleton_tool`, `verify_cuboid`,
-  `verify_tool_sync`, `verify_job_review`, `verify_track_timeline`, `verify_scissors` and
-  `verify_view_settings`.
-
-Iteration 54:
-
-* `./scripts/check.sh` after the change: **all twelve pass** — 582 server, 15 SDK, 653 web
-  (16 new: 4 engine, 8 `attributeValues`, 4 track-attribute tests in `keyframes.test.ts`).
-  The baseline run at the start was killed with its shell and not repeated; `main` had been
-  green in CI on the merge of #24.
-* `scripts/verify_attribute_values.py` against the build from before the change: 6 of 8
-  checks fail. After: all 8 pass. Sabotage E (`frameAnnotations` back to the track's
-  attributes only): exactly "on the next frame the editor shows the value as held" fails.
-  Sabotage F (autosave told nothing is mutable): exactly the two track checks fail. Each
-  sabotage build's hash was checked to differ; the final bundle `index-CwZHHqck.js` matches
-  the first good build.
-* On the final build `verify_track_canvas_edit`, `verify_keyframe_editing`,
-  `verify_shape_frame` and `verify_attribute_editor` also pass.
 
 ## Bugs fixed
 
@@ -2302,6 +1500,83 @@ Iteration 54:
 
 ## Last iteration
 
+### 103 — the storage a long-running server never got back
+
+Iteration 102o's own follow-up, and the same leak found a second time next door.
+
+* **A finished export's archive stayed for ever.** `dataset.export` writes
+  `exports/<project>/<task>.zip` and nothing ever deleted one. The download link it mints
+  lasts ten minutes; the archive lasted until somebody emptied the bucket by hand. An
+  export with images is a whole copy of the dataset, so a team exporting 10,000
+  photographs every morning added about 30 GB a day, for ever. This was the release bar's
+  one known unfixed defect.
+* **An abandoned upload's partial bytes stayed too**, which the follow-up had not spotted.
+  `uploads/<id>.part` is removed when an upload completes and when it is aborted — and a
+  browser closed mid-file does neither. Nothing but its age says those bytes are finished
+  with.
+* **One sweep, `storage.reclaim`**, on the `media` queue, driven from the rows that name
+  the keys rather than by listing storage (`Storage` has no `list`, deliberately: lifecycle
+  belongs to whatever implements it). `CURVEVISION_EXPORT_RETENTION_HOURS` (24) and
+  `CURVEVISION_UPLOAD_RETENTION_HOURS` (48); `0` leaves that kind to the bucket's own
+  lifecycle rules. Exposed in the Helm chart (`config.exportRetentionHours`), where it
+  matters most, and written up in `docs/OPERATIONS.md` § *Transient storage, and what
+  reclaims it*.
+* **No scheduler, deliberately.** The sweep is queued by the acts that create what it
+  reclaims — starting an export, opening an upload — bucketed by
+  `idempotency_key=f"storage.reclaim:{hour}"` so a bulk upload of 500 files queues one
+  sweep, not 500, through `enqueue`'s existing "return the task that already exists" path
+  rather than any new mechanism. A delayed message instead would be lost to a worker
+  restart, and a server that stops exporting would never run its last sweep. **The honest
+  cost**, written into OPERATIONS: an instance that goes quiet keeps whatever it last had
+  until it is used again.
+* **Rows are committed before the objects are deleted**, following `reclaim_orphan_blobs`
+  but for a sharper reason, which the sabotage run then demonstrated: with the row still
+  naming an archive whose bytes are gone, `GET /exports/{id}/archive` raised an unhandled
+  exception mid-stream with the headers already sent. The worst case the other way round
+  is an unreferenced object, which costs space and nothing else.
+* A reclaimed export now says so. `result.archive_removed` replaces `storage_key`, and the
+  two download routes report "this export's archive has been removed" instead of
+  `ConflictError("This export has not finished")`, which was simply untrue of an export
+  that finished fine. **Not reachable from the application today**: the browser flow starts,
+  polls, mints its link and downloads inside one mutation, so nothing there holds a link
+  long enough. It is reachable from the API and the SDK, which is why it is worth saying.
+* **13 tests** (`server/tests/api/test_storage_reclaim.py`), each "it is reclaimed" paired
+  with a control too young to reclaim, swept in the same pass. **Nine sabotages, each
+  watched failing** before the implementation was trusted — and one of them earned its
+  keep: ageing only `updated_at` left "an upload still arriving slowly is never swept"
+  passing against a sweep that read `created_at`, so the claim in its own docstring was
+  unchecked. `_age_upload` now backdates both.
+* **What CVAT does here, and why this is not a copy of it** (`cvat/apps/dataset_manager/
+  cron.py` on `develop`, read before implementing). CVAT expires its export cache by
+  **globbing a local directory** and comparing each file's **mtime** against
+  `settings.EXPORT_CACHE_TTL`; temp directories go by **atime** against
+  `TMP_FILE_OR_DIR_RETENTION_DAYS`. It touches **no database row at all** — `os.remove` is
+  the whole action. Three reasons none of that transfers:
+  * **A glob is not available.** `Storage` is a seam with an S3 implementation and
+    deliberately no `list`, so there is no directory to walk. Driving from the rows is
+    forced by the architecture — and is also what lets this mark the row, which CVAT
+    cannot.
+  * **There is no scheduler to hang a cron on.** CVAT has django-rq; `JobQueue` here has
+    `enqueue` with a delay and nothing else. Hence the hourly idempotency bucket.
+  * **Leaving the row pointing at a deleted file is the bug this iteration's sabotage run
+    reproduced** — an unhandled exception from the download route, headers already sent.
+    CVAT lives with it because its cache is a dedupe key rather than a record; here the
+    `BackgroundTask` row *is* the record, so it gets corrected.
+  One idea of theirs is worth having and was **deliberately deferred**:
+  `extend_export_file_lifetime` resets an export's mtime whenever somebody asks for it
+  again, so an export people keep fetching never expires. Doing that here means a new
+  column and a migration (bumping `finished_at` would be a lie — it is when the job
+  finished), for a case the browser flow cannot reach, since it downloads within minutes of
+  starting. Worth revisiting if anyone reports an export expiring under them. **Nothing was
+  copied, so `THIRD_PARTY_NOTICES.md` is unchanged** — ADR 0007's obligations attach to
+  adapted source, not to having read some.
+* **A latent trap closed on the way.** Nothing asserted that a registered job kind has a
+  `QUEUE_ROUTING` entry. An unrouted kind falls to `default`, which looks harmless because
+  the Helm chart's worker serves it — but the split-queue deployment OPERATIONS recommends
+  (`--queues media` beside `--queues import export inference webhooks`) runs no worker on
+  `default`, so the job would sit pending for ever with nothing to say why. Now asserted,
+  both ways round (every kind routed, every route a real queue).
+
 ### 102o — exports of any size reach the disk; the whole path, end to end
 
 Release bar item (4), and a defect found on the way.
@@ -2331,9 +1606,10 @@ Release bar item (4), and a defect found on the way.
   on its frame with its label and geometry. Passed on the first run.
 * Stale line corrected: crash recovery's dependency on the desktop webview keeping
   IndexedDB has been check 8 of `verify_desktop_shell.py` all along (*In progress* table).
-* **Follow-ups:** archives from background exports stay in storage (`exports/…`) with
+* **Follow-ups:** ~~archives from background exports stay in storage (`exports/…`) with
   nothing removing them, so a team server's storage grows by every export with images;
-  a sweep after a day is the obvious fix. Crash recovery is not driven end to end inside
+  a sweep after a day is the obvious fix~~ — done in iteration 103, which found the same
+  leak in abandoned uploads. Crash recovery is not driven end to end inside
   the shell, and the macOS and Windows webviews are not driven at all: a job for beta
   testers.
 
@@ -2753,170 +2029,14 @@ lock), then video playback and brightness/contrast.
 
 Verified: see *Verification performed*.
 
-## Iteration 101
-
-### 101 — a download page people can trust: releases, checksums, provenance, pinned versions
-
-Asked to make CurveVision "easy for others to download and try, and safe". Until now a
-version tag built installers into workflow artifacts that expired in 14 days; nothing made
-a release, and nothing published the images.
-
-* **`release.yml`**, on a `v*` tag: checks every declared version matches the tag
-  (`scripts/release_check.py`, eleven places); builds the installers by calling
-  `desktop.yml` (now `workflow_call`, its tag trigger removed so nothing builds twice; its
-  concurrency group renamed, since a called workflow takes the caller's name); pushes the
-  server and web images to GHCR with provenance; scans every file with ClamAV (a detection
-  stops it), writes `SHA256SUMS`, attests every file, builds the update feed when the
-  updater key exists, and leaves a **draft** release a maintainer publishes.
-* **Pinned versions.** `server/constraints.txt` (104 packages, `scripts/update_constraints.sh`)
-  is used by the Dockerfile, CI, the browser job and the desktop builds;
-  `scripts/check_constraints.py` (in `check.sh` and CI) fails when a declared dependency
-  has no pin. This closes iteration 100's open cause.
-* **Version 1.0.0** across every manifest, and the Helm chart now pulls the published
-  images by default.
-* **README**: a *Download* section with the file for each platform, how to verify it, and
-  what the unsigned-installer warnings look like; stale rows corrected (the mask brush and
-  click-to-segment said *Planned*). `docs/RELEASING.md` for maintainers; SECURITY.md says
-  what a download is and is not (not code-signed).
-
-**Not run:** `release.yml` itself. It runs on a tag, and tagging is the maintainers' call.
-It is linted (actionlint, clean) and its parts are each exercised elsewhere (installers in
-`desktop.yml`, images in `ci.yml`), but the first tag is its first run: watch it, and expect
-to fix something small. The installer names in the notes follow Tauri's conventions and are
-not yet confirmed against a real run.
-
-Verified: see *Verification performed*.
-
-## Iteration 100
-
-### 100 — review the model's least confident guesses first; a fresh install that did not start
-
-The first step on the roadmap's *active learning*: where a model was least sure is where a
-person's decision corrects it most. The suggestions panel's *Next suggestion* can now walk
-the job's waiting suggestions **least confident first** (`ReviewOrder`, a checkbox shown
-when more than one is waiting) instead of by frame, and the selected suggestion says how
-sure the model was ("30% sure"). Ranking frames no model has been run on is still to come;
-the roadmap says so.
-
-The harness check was first written so that frame order would have passed it too — the
-reviewer stood on the frame just before the least-sure one. Rearranged so the two orders
-disagree, and sabotaging the order fails it.
-
-**A fresh install did not start.** This session began in a new container, and installing
-the server as CI does resolved `fastapi>=0.115` to 0.162, whose `FastAPI()` no longer takes
-`openapi_version`: the server failed at import, so every install made since that release —
-a new contributor's, the Docker image's, CI's next run — was broken while `main` looked
-green from its last run weeks earlier. Fixed by dropping the argument (3.1.0 is the default
-throughout the allowed range). **Not fixed: the cause.** Nothing pins what an install
-resolves to, so the next breaking release of any dependency does this again. A lock or
-constraints file for the server, used by CI, the Dockerfile and the desktop sidecar build,
-is the first item under *Next best action*.
-
-Verified: see *Verification performed*.
-
-## Iteration 99
-
-### 99 — model suggestions, one at a time
-
-Suggestions could be accepted or rejected only all at once; one was "accepted" by editing
-it and "rejected" by deleting it, which a reviewer had to know, and *Reject all* to drop one
-bad box was not an option. The suggestions panel now decides the suggestions among the
-selected objects on their own (*Accept* / *Reject*, `selectedForReview`), and *Next
-suggestion* walks the job's waiting ones by frame — a track at its first frame — selecting
-each and changing frame to it, round to the start after the last (`nextSuggestion`). The
-endpoint always took ids; nothing sent a subset.
-
-The browser harness found the one thing the unit tests could not: a suggestion dragged and
-then decided before autosave ran **lost the drag** — the decision's refetch replaced what
-the editor held. The panel now saves first (`beforeDeciding = autosave.flush`), for the bulk
-buttons too. Removing that flush fails the check that covers it.
-
-Verified: see *Verification performed*.
-
-## Iteration 98
-
-### 98 — click an object, a model outlines it
-
-The roadmap's *Future* named interactive segmentation, and everything below the editor was
-there: the inference contract carried `prompts` for `interactor` models, the route took
-them, `persist: false` returned predictions without storing them. Nothing sent a click; the
-auto-annotate panel listed interactor models only to say it could not run them.
-
-The *Outline* tool (`I`, `canvas/interactor.ts`), after CVAT's interactors: left-click the
-object, right-click (or Alt-click) what is not it; after each click the model's outline is
-redrawn, and Enter keeps it as a polygon with `source = "model"` and no confidence — the
-pair an accepted suggestion carries. Model answers arrive after the click that asked, and a
-later one can arrive first, so requests are numbered and only the newest answer is shown;
-an answer for clicks taken back (Backspace), for a cancelled outline, or for another frame
-is dropped. The engine gained `setInteractor` and a `deliver` callback for results that come
-later than the event that caused them, applied only while the asking tool is still active.
-The editor asks the workspace's active interactor (a picker when there are several) for the
-frame on screen. Prompt shape documented in `docs/API.md`: `{"positive": [[x, y]],
-"negative": [[x, y]]}`, answered with a polygon.
-
-Also: `IMPLEMENTATION_PLAN.md` still listed hosted vendors as *Planned* (iteration 63 built
-them) — corrected.
-
-Verified: see *Verification performed*.
-
-## Iteration 97
-
-### 97 — webhooks on the Workspace page
-
-The last feature with an API and no way in through the application. `WebhooksPanel`, shown
-to maintainers and above (the server's floor): add a webhook — its address, what it is
-for, and the events, grouped as a person thinks of them (`webhooks.ts`); the signing secret
-shown once beside a few lines of Python that check it; *Send a test* (the ping), answered
-in place with what the receiver said and what that means; pause and resume; delete, in two
-steps; and the recent deliveries, each with its outcome. The wording follows the retry
-policy: a 4xx is the receiver refusing, which retrying will not change; a 5xx or no answer
-is the receiver struggling. Shaped after CVAT's webhook settings.
-
-`scripts/verify_webhooks.py` drives it in Chromium against the real server and a receiver
-of its own that checks every signature: 9 checks, from the secret shown once to deletion,
-and an annotator not offered the panel. Sabotaged in one build — the form sending the
-default events instead of the ones ticked, and the panel shown to everyone — and the three
-checks those break failed. Added to `browser.yml`.
-
-Also: **the desktop WebDriver job failed on GitHub at `efc528f`** (iteration 96, which did
-not touch the desktop). The driver dropped a long-held asynchronous script during check 9;
-see *Known issues* for the cause and the harness change, verified by 6 clean runs of 6.
-
-Verified: see *Verification performed*.
-
-## Iteration 96
-
-### 96 — webhooks deliver, for the first time; and only their own workspace's
-
-Planning a webhooks screen — the last API feature with no way in through the app — began
-with what the screen would show of a webhook's deliveries, and the answer was: none, ever.
-`services/webhooks.py` could sign, send, retry with backoff and give up correctly, and the
-`webhook.dispatch` job existed; nothing queued it. The roadmap said *Done*.
-
-`webhooks.emit()` now queues the event once the change is committed, and only when an
-active webhook wants it — a workspace without webhooks pays one query per change, not one
-job. The twelve events of `WebhookEvent` are emitted where the changes happen (projects,
-tasks, jobs and reviews, editor saves, issues, releases), each carrying the resource as the
-API returns it; `task.completed` fires when a task's last job is accepted or it is marked
-completed. Reading the creation route on the way found the second bug: `project_id` was
-never checked against the workspace. Refused now (422, the same answer whether the project
-is elsewhere or nowhere), and matching requires the workspace as well, for rows already
-stored.
-
-For whoever builds a receiver: `POST /webhooks/{id}/ping` sends a signed `ping` now and
-answers with what the receiver said, and `GET /webhooks/{id}/deliveries` lists the recent
-ones — status, error, attempts, whether it will be retried, never the body or the secret.
-Shaped after CVAT's webhook ping and deliveries list.
-
-`tests/api/test_webhooks.py`, 13 tests through the real routes against a receiver
-(`webhooks.transport`, a test seam for `httpx.MockTransport`). The screen is next.
-
-Verified: see *Verification performed*.
-
 ## Earlier iterations
 
-Iterations **1–95** are in [`docs/iterations/ARCHIVE.md`](./docs/iterations/ARCHIVE.md) —
-moved there so that orienting costs a few hundred lines rather than four thousand. Read them
+Iterations **1–101** are in [`docs/iterations/ARCHIVE.md`](./docs/iterations/ARCHIVE.md) —
+moved there so that orienting costs a few hundred lines rather than four thousand. Iteration
+103 moved 96–101 across, and the verification notes for 101 and older with them: the archive
+said to keep the six most recent in `handoff.md` and this file had crept back to twelve
+iterations and 3,000 lines, which is most of the way back to the size the archive existed to
+fix. Read them
 when `git log` points you at an iteration number, or when you are about to build something
 and want to know whether it was already tried and rejected. The lessons from them that are
 still load-bearing are restated above, in *Next best action* and in

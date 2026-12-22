@@ -7,6 +7,7 @@ progress reporting regardless of which queue backend is configured.
 
 from __future__ import annotations
 
+import time
 import uuid
 from typing import Any
 
@@ -24,6 +25,7 @@ QUEUE_ROUTING: dict[str, str] = {
     "media.probe_task": "media",
     "media.build_chunks": "media",
     "media.reclaim_blobs": "media",
+    "storage.reclaim": "media",
     "dataset.export": "export",
     "dataset.import": "import",
     "inference.run": "inference",
@@ -97,3 +99,31 @@ async def reclaim_media(session: AsyncSession, *, created_by_id: uuid.UUID | Non
     it, so every deleted task's images stayed on disk for good. Commits, as `enqueue` does.
     """
     await enqueue(session, kind="media.reclaim_blobs", payload={}, created_by_id=created_by_id)
+
+
+#: One sweep an hour at most. The sweep is queued by the very acts that create the objects
+#: it reclaims -- starting an export, opening an upload -- because there is no scheduler to
+#: hang it off, and a bulk upload opens hundreds of sessions in a minute. Bucketing the
+#: idempotency key by the hour turns that into one row, through `enqueue`'s existing
+#: "return the task that already exists" path rather than any new mechanism.
+RECLAIM_BUCKET_SECONDS = 3600
+
+
+async def reclaim_transient_storage(
+    session: AsyncSession, *, created_by_id: uuid.UUID | None
+) -> BackgroundTask:
+    """Queue a sweep of expired export archives and abandoned uploads, once an hour.
+
+    Deliberately not delayed to the retention period: the sweep reads each object's age
+    itself, so running it now reclaims whatever is already old enough. Holding a message
+    in the queue for a day instead would mean a worker restart loses the sweep, and a
+    server that stops exporting never runs its last one.
+    """
+    bucket = int(time.time()) // RECLAIM_BUCKET_SECONDS
+    return await enqueue(
+        session,
+        kind="storage.reclaim",
+        payload={},
+        created_by_id=created_by_id,
+        idempotency_key=f"storage.reclaim:{bucket}",
+    )

@@ -150,6 +150,11 @@ async def start_export(
         resource_id=scope.project.id,
     )
     await session.refresh(queued)
+    # Starting an export is the moment a server acquires another archive, so it is also
+    # when it is worth checking whether any earlier one has outlived its download link.
+    await background_service.reclaim_transient_storage(
+        session, created_by_id=scope.identity.user.id
+    )
     return BackgroundTaskOut.model_validate(queued)
 
 
@@ -163,6 +168,11 @@ async def export_download_link(
         raise NotFoundError("Export not found")
     if not identity.principal.is_superuser and task.created_by_id != identity.principal.user_id:
         raise PermissionDeniedError("This export belongs to another user")
+    if task.result.get("archive_removed"):
+        raise ConflictError(
+            "This export's archive has been removed. Exports are kept for a limited time; "
+            "start the export again to download it."
+        )
     if task.state is not BackgroundTaskState.SUCCEEDED or not task.result.get("storage_key"):
         raise ConflictError("This export has not finished")
     query = signed_query(settings.secret_key, DOWNLOAD_PURPOSE, str(task.id), DOWNLOAD_LINK_SECONDS)
@@ -184,7 +194,14 @@ async def download_export(
     if not verify(settings.secret_key, DOWNLOAD_PURPOSE, str(task_id), expires, signature):
         raise PermissionDeniedError("This download link is not valid, or it has expired")
     task = await session.get(BackgroundTaskRow, task_id)
-    if task is None or not task.result.get("storage_key"):
+    if task is None:
+        raise NotFoundError("Export not found")
+    if task.result.get("archive_removed"):
+        # A link lasts ten minutes and an archive lasts hours, so this is reachable only
+        # by a link minted just before a sweep. Saying so beats "not found", which reads
+        # as though the export never happened.
+        raise NotFoundError("This export's archive has been removed")
+    if not task.result.get("storage_key"):
         raise NotFoundError("Export not found")
     filename = str(task.payload.get("filename") or "export.zip")
     headers = {"Content-Disposition": f'attachment; filename="{filename}"'}

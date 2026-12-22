@@ -82,6 +82,15 @@ config:
   # served by this chart on the same host, nothing needs to be listed.
   corsOrigins: ""
   rateLimitPerMinute: 600
+  # How long transient objects stay in the bucket before `storage.reclaim` removes them.
+  # An export with images is a whole copy of the dataset, which is why this is worth a
+  # value of its own in a cluster: 10,000 photographs exported every morning is about
+  # 30 GB a day until something deletes it. The download link lasts ten minutes, so a day
+  # is already generous. Set either to 0 to leave it to the bucket's own lifecycle rules.
+  exportRetentionHours: 24
+  # An upload a browser abandoned mid-file. Completing or aborting removes its part file;
+  # a closed tab does neither, so only its age says the bytes are finished with.
+  uploadRetentionHours: 48
   # none, or clamd — then point clamdHost at a clamd your cluster runs.
   contentScanner: none
   clamdHost: ""

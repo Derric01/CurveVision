@@ -89,6 +89,20 @@ class Settings(BaseSettings):
     job_queue_backend: Literal["inline", "dramatiq"] = "inline"
     redis_url: str = "redis://localhost:6379/0"
 
+    # --- retention ----------------------------------------------------------------
+    # Two kinds of object are written for one person, read once, and then wanted by
+    # nobody. Nothing deleted either until these existed, so a long-running team server's
+    # storage only ever grew. Both are expressed in hours because both are measured
+    # against "has anyone come back for it today", and 0 switches the sweep off for that
+    # kind -- which is the right setting where the bucket has its own lifecycle rule.
+    #: How long a finished background export's archive stays before it is reclaimed. An
+    #: export with images is a whole copy of the dataset, so this is the expensive one.
+    export_retention_hours: int = 24
+    #: How long an abandoned resumable upload's partial bytes stay. A browser closed
+    #: mid-upload neither completes the session nor aborts it, so nothing says the bytes
+    #: are finished with; only their age does.
+    upload_retention_hours: int = 48
+
     # --- media --------------------------------------------------------------------
     frames_per_chunk: int = 36
     thumbnail_max_edge: int = 320
