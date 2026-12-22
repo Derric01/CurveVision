@@ -128,6 +128,33 @@ class TestManualWorkflow:
         assert data.status_code == 200
         assert data.content[:4] == b"\x89PNG"
 
+    async def test_each_frame_is_named_after_the_file_it_came_from(
+        self, owner: ApiActor, project: dict[str, Any]
+    ) -> None:
+        """The editor shows this name, so it has to be the asset's and not the blob's.
+
+        `upload_frames` sends the same PNG bytes under three names, so all three frames
+        share one content-addressed blob. A `name` read from the blob would be
+        indistinguishable from a correct one on a task whose files happen to differ, and
+        wrong on every deduplicated one.
+        """
+        task, _ = await make_task(owner, project, frames=3)
+
+        named = [
+            (await owner.get(f"/api/v1/tasks/{task['id']}/frames/{frame}")).json()
+            for frame in range(3)
+        ]
+
+        assert [info["name"] for info in named] == [
+            "frame_000.png",
+            "frame_001.png",
+            "frame_002.png",
+        ]
+        # One blob, three assets: the names came from the rows that carry them.
+        assert len({info["asset_id"] for info in named}) == 3
+        # One image each, so every frame sits at the start of its own asset.
+        assert [info["offset"] for info in named] == [0, 0, 0]
+
     async def test_out_of_range_frame_is_a_clean_404(
         self, owner: ApiActor, project: dict[str, Any]
     ) -> None:

@@ -139,6 +139,8 @@ jobs:
               scripts/verify_suggestion_review.py
               # Tagging whole frames, and taking a tag off: the real server shape.
               scripts/verify_frame_tags.py
+              # Naming the file each frame came from, across two jobs of one task.
+              scripts/verify_frame_source.py
               # Also starts the real server (uvicorn on SQLite, serving `web/dist`): the
               # desktop build has one person and no registration, and members need several.
               scripts/verify_workspace.py

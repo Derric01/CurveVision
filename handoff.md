@@ -5,7 +5,7 @@
 > [`AGENTS.md`](./AGENTS.md) first; it is the working contract. Update this file after every
 > iteration, including the ones that mostly failed.
 >
-> **Last updated:** 2026-12-22 (iteration 103) · branch `claude/start-work-v84c3b` · PRs
+> **Last updated:** 2026-12-22 (iteration 104) · branch `claude/start-work-v84c3b` · PRs
 > [#1](https://github.com/Derric01/CurveVision/pull/1)–[#57](https://github.com/Derric01/CurveVision/pull/57)
 > **all merged**; `origin/main` carries every iteration through 102o. This header had drifted
 > two branches and eighteen pull requests behind — it is the first thing a new session reads,
@@ -513,7 +513,7 @@ was the last unconnected piece of the desktop application.
 
 ## Next best action
 
-*The storage a long-running server never got back — expired export archives and abandoned uploads, reclaimed by one sweep with no scheduler, 103. Frame tags in the editor, and the editor set beside CVAT's row by row (docs/CVAT_PARITY.md), 102. Releases people can download and check, 101. Least confident first, and a fresh install that did not start, 100. Model suggestions decided one at a time, 99. Click-to-segment with an interactor model, 98. Webhooks on the Workspace page, 97; delivering for the first time, and only their own workspace's, 96. The system's file dialogs driven in the real application, 95. The native menu driven at the keyboard, 94. The Helm chart making its own bucket, 93. Desktop auto-update, wired and tested short of the maintainers' key, 92. SAML single sign-on, 91. Every additional format on the 1.0 list — LabelMe, Cityscapes, Open Images, TFRecord — each
+*The editor naming the file each frame came from, found by re-running the uncalled-client-method sweep, 104. The storage a long-running server never got back — expired export archives and abandoned uploads, reclaimed by one sweep with no scheduler, 103. Frame tags in the editor, and the editor set beside CVAT's row by row (docs/CVAT_PARITY.md), 102. Releases people can download and check, 101. Least confident first, and a fresh install that did not start, 100. Model suggestions decided one at a time, 99. Click-to-segment with an interactor model, 98. Webhooks on the Workspace page, 97; delivering for the first time, and only their own workspace's, 96. The system's file dialogs driven in the real application, 95. The native menu driven at the keyboard, 94. The Helm chart making its own bucket, 93. Desktop auto-update, wired and tested short of the maintainers' key, 92. SAML single sign-on, 91. Every additional format on the 1.0 list — LabelMe, Cityscapes, Open Images, TFRecord — each
 held in CI to a reader written by other people, iterations 86–89; the Datumaro bridge, its
 formats measured, 90. The desktop app on a team server, and the shell's commands granted — the
 pickers had never worked in a built app — iteration 85; desktop installers on every platform, `aiosqlite` made
@@ -598,9 +598,12 @@ can do for itself.
 > from this list.** Iteration 42 found a docstring that named endpoints which did not exist.
 > Iteration 45 listed every method on the web API client and grepped each for a caller:
 > `reviewJob` had none, and neither did `createLabel`, `deleteTask`, `taskProgress` or
-> `frameInfo`. `reviewJob` was wired that iteration and `createLabel` in iteration 48; the
-> other three are still uncalled (checked again in iteration 55) — a task cannot be deleted
-> from the application. Iteration 46 came from the same sweep, one level out: `api.members` did
+> `frameInfo`. `reviewJob` was wired that iteration, `createLabel` in 48, `deleteTask` in 66
+> and `frameInfo` in **104**. **Re-run in iteration 104 across all 79 methods: one is left,
+> `taskProgress`, and it is not a gap** — `TaskOut.progress` has carried the same figures
+> since iteration 50, so the separate endpoint is redundant rather than unreachable. The
+> sweep is a one-liner worth repeating whenever a release is near:
+> `grep -oE '^  [a-zA-Z][a-zA-Z0-9_]*:' web/src/api/client.ts`, then grep each for a caller. Iteration 46 came from the same sweep, one level out: `api.members` did
 > not exist *to* be called, which is the same gap wearing a different hat. **A client method
 > nobody calls is this
 > codebase's most reliable tell** for a feature that is complete everywhere except where a
@@ -1084,6 +1087,17 @@ being updated and this one was not. Check it against* Completed *before trusting
 
 ## Verification performed
 
+Iteration 104:
+
+* `./scripts/check.sh`: all fifteen steps green.
+* `scripts/verify_frame_source.py` in Chromium against the real server: 11 checks, all
+  passing. Two sabotage builds: the bar never following the frame reported **8** failures
+  (after the harness was fixed to report a timed-out wait instead of raising — the first
+  run printed a stack trace and no checks, which is why that fix exists); no elision plus
+  always restating the task-wide frame reported 2. Both restored byte-identical.
+* Web: 13 new vitest cases (`frameSource.test.ts`); one new server test
+  (`test_each_frame_is_named_after_the_file_it_came_from`).
+
 *Iterations 101 and older are in
 [`docs/iterations/ARCHIVE.md`](./docs/iterations/ARCHIVE.md) § Verification performed.*
 
@@ -1499,6 +1513,56 @@ Iteration 102:
 ---
 
 ## Last iteration
+
+### 104 — the editor names the file each frame came from
+
+Found by the sweep `handoff.md` calls this codebase's most reliable tell, run again from
+scratch: every method on `web/src/api/client.ts` grepped for a caller. Of 79, two had none.
+`taskProgress` is genuinely redundant (`TaskOut.progress` carries the same thing since
+iteration 50). `frameInfo` was a real gap.
+
+* **The frame bar said `3 / 120` and nothing else.** An annotator who finds a corrupt,
+  mislabelled or duplicated image among a thousand photographs could not report it — "image
+  47" means nothing to whoever assembled the dataset — and could not cross-reference the
+  source directory. CVAT names the file in its editor for exactly this reason. `GET
+  /tasks/{id}/frames/{n}` has carried the name, the pixel size and the offset since the
+  first release and **had no caller in the application**.
+* The bar now ends with the file name, elided in the middle when it is long (both ends
+  identify a file: a locally-imported task keeps its directories, a camera dump is a shared
+  prefix with the digits at the end). The `title` holds the whole name, the frame's own
+  pixel size, the frame's position inside a video, and — only when the job does not start at
+  frame 0 — the **task-wide** frame number. That last one fixes a real ambiguity: a task of
+  images is split into jobs of 1,000 frames and the bar counts from 1 *within the job*, so
+  frame 3 of job 2 is the task's frame 1003 and two annotators can mean different pictures
+  by "frame 3".
+* Selectable text, not a copy button: the Tauri webview and the browser disagree about the
+  clipboard API, and a name a person can select is enough to paste into the message they
+  were going to send anyway.
+* **Cost**: one small response per frame, `staleTime: Infinity` because a frame's source
+  cannot change. During playback it rides alongside that frame's image fetch, which is
+  three orders of magnitude larger, so it adds nothing measurable.
+* **Server-side the field was never asserted.** `test_frame_metadata_and_media_are_served`
+  checked width and height; nothing checked `name`. It is now, on a task whose three files
+  are the same bytes under different names — so all three frames share one
+  content-addressed blob and a `name` read from the blob instead of the asset would be
+  caught. (It was already correct.)
+* 13 vitest cases for the helpers; `scripts/verify_frame_source.py`, 11 checks, registered
+  in `browser.yml` (40 harnesses now).
+* **Two things the sabotage run found, both in my own work:**
+  * `npm run build` failed on `tsc -b` type-checking the new test file, which
+    `npm run typecheck` does not cover — so `web/dist` was never written. Caught only
+    because the build's exit status was checked, exactly as iterations 36/39/45/49 warned.
+  * **The harness crashed instead of reporting.** Under the first sabotage (the bar never
+    follows the frame) three `wait_for_function` calls timed out and Playwright raised, so
+    the run printed a stack trace in place of the other eight checks — the same failure
+    iteration 47 had. The waits now record a timeout as a failure and carry on; the same
+    sabotage then reported **eight** failures in order.
+* Two sabotage builds, both caught, both restored byte-identical: the bar never following
+  the frame (8 failures), and no elision plus always restating the task-wide frame (2).
+* Also corrected: two of my own unit expectations were arithmetically impossible (asking
+  for a 10-character head *and* a 10-character tail inside a 20-character budget). The
+  implementation was right; the tests now assert the property — both ends are genuinely the
+  name's own ends — rather than hardcoded characters.
 
 ### 103 — the storage a long-running server never got back
 
