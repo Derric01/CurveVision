@@ -5,7 +5,7 @@
 > [`AGENTS.md`](./AGENTS.md) first; it is the working contract. Update this file after every
 > iteration, including the ones that mostly failed.
 >
-> **Last updated:** 2026-12-22 (iteration 106) · branch `claude/start-work-v84c3b` · PRs
+> **Last updated:** 2026-12-22 (iteration 107) · branch `claude/start-work-v84c3b` · PRs
 > [#1](https://github.com/Derric01/CurveVision/pull/1)–[#57](https://github.com/Derric01/CurveVision/pull/57)
 > **all merged**; `origin/main` carries every iteration through 102o. This header had drifted
 > two branches and eighteen pull requests behind — it is the first thing a new session reads,
@@ -1513,6 +1513,30 @@ Iteration 102:
 ---
 
 ## Last iteration
+
+### 107 — before tagging 1.0: the guard had holes, and the browser run had been red again
+
+Asked to release, with "is the security audit done?". Checking the answer changed it.
+
+* **The SSRF guard from iteration 105 was bypassable.** The metadata address passed as
+  IPv4-mapped, NAT64 or 6to4 IPv6, or with a trailing dot, and the Claude provider's
+  `base_url` never reached the guard at all (its SDK also follows redirects). All fixed in
+  `core/net.py` and `ml/anthropic_provider.py`, each with a test. **Anything new that takes
+  a URL from a user has to call `check_outbound_url` and not follow redirects.**
+* **Every route is swept for access** (`tests/api/test_route_authorization.py`): signed out,
+  from another organization, and with a foreign id under your own parent. No hole found. A
+  new public route has to be added to `PUBLIC` there, with its reason.
+* **`browser.yml` had been red on `main` since October**, five harnesses. All five were stale
+  harnesses, not product defects: the playback control became the footer's second button, and
+  the update check became a second shell call. The frame buttons now have accessible names and
+  the harnesses find them by name. Nothing watches that workflow; look at it before releasing.
+  Iteration 104's filename in the footer would have broken three more: it had only been run
+  against its own harness. **A change to the editor's chrome means running all of them.**
+* **Working without an API key is said where people look**: the editor's empty Auto-annotate
+  panel, the README and the site name Ollama, which was supported all along and unmentioned.
+* **Muted text was below WCAG AA**; `text-ink-600` is gone and `contrast.test.ts` holds it.
+* **The `v1.0.0` draft from 9 November was built from `c348b10`**, before all of this. It must
+  not be published; the tag has to move to the merged commit first.
 
 ### 106 — every importer fuzzed; a malformed file is no longer a 500
 

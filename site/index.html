@@ -232,7 +232,8 @@
         <div class="row">
           <dt>Models</dt>
           <dd><p>Run any detector over a whole job: YOLO, SAM or your own model behind a small HTTP
-            contract, or Claude, OpenAI or Gemini with an API key. Everything it finds lands as a dashed
+            contract, a vision model in Ollama on your own computer with no API key and nothing to pay, or Claude,
+            OpenAI or Gemini with a key. Everything it finds lands as a dashed
             suggestion. You can review the least confident ones first, so your time goes where the model
             was guessing.</p></dd>
         </div>
@@ -311,7 +312,8 @@
           <li><b>Azure Blob and Google Cloud Storage.</b> S3-compatible storage only.</li>
           <li><b>A publisher signature on the installers.</b> Windows and macOS ask you to confirm the first
             time you open the app. Every file is still checksummed and signed with Sigstore.</li>
-          <li><b>A bundled model.</b> Bring your own, or use a hosted one with an API key.</li>
+          <li><b>A bundled model.</b> Everything but auto-labelling works without one. For that, run one free in
+            Ollama, bring your own, or use a hosted one with an API key.</li>
         </ul>
       </div>
       <p class="note">Coming from CVAT? There's a

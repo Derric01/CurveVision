@@ -274,6 +274,13 @@ over somebody else's.
 
 ### AI-assisted annotation — bring your own model
 
+**You do not need an API key.** Drawing, intelligent scissors, video tracks with
+interpolation, review, quality scoring, import and export all work without any model. For
+automatic labels without a key, install [Ollama](https://ollama.com), pull a model that takes
+images, and choose *Ollama (on this computer)* on the **Models** page with the key left blank:
+it costs nothing and your images stay on your machine. (On a team server, "this computer" is
+the server: Ollama has to run where CurveVision runs, or be added by its base URL.)
+
 **The quick way: an API key.** On the **Models** page, pick a service — Claude (Anthropic),
 OpenAI, Google Gemini, xAI Grok, OpenRouter, Mistral, Groq, Together AI, or Ollama running on
 your own machine — paste your key and press *Connect*. CurveVision lists the models that take
