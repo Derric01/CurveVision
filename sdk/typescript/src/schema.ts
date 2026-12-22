@@ -1930,7 +1930,10 @@ export interface components {
         BackgroundTaskState: "pending" | "running" | "succeeded" | "failed" | "cancelled";
         /** Body_import_annotations_api_v1_tasks__task_id__import_post */
         Body_import_annotations_api_v1_tasks__task_id__import_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_assets_api_v1_tasks__task_id__assets_post */
