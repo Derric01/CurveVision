@@ -142,12 +142,13 @@ is server-side request forgery by construction — the request leaves from insid
 deployment, with whatever the network lets the server reach.
 
 * **Link-local addresses are refused always**, and cannot be configured back on:
-  `169.254.0.0/16`, `fe80::/10` and `fd00:ec2::/32` are where every cloud serves instance
-  metadata, which hands credentials to anything that asks from the instance. Hostnames are
-  resolved first, so `metadata.google.internal` is refused too.
+  `169.254.0.0/16`, `fe80::/10` and the few metadata addresses clouds place elsewhere hand
+  credentials to anything that asks from the instance. Hostnames are resolved first, so
+  `metadata.google.internal` is refused too, and an IPv6 spelling of an IPv4 address
+  (mapped, NAT64, 6to4) is judged as the address it reaches. Redirects are not followed.
 * **Private and loopback addresses are allowed by default**, because a model server at
   `http://inference:8000` inside the cluster is the documented arrangement
-  ([ADR 0005](./adr/0005-no-bundled-model-weights.md)) and refusing it would refuse the
+  ([ADR 0005](./adr/0005-http-inference-contract.md)) and refusing it would refuse the
   normal case. A server hosting organizations that do not trust each other should set
   `outbound_allow_private = false`: there, an organization's own maintainer is not someone
   to hand the server's internal network to.

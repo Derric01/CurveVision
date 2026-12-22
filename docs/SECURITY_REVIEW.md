@@ -40,17 +40,25 @@ exfiltrating SSRF rather than a blind one.
 This matters most on a server hosting organizations that do not trust each other, where an
 organization's own maintainer is exactly the person this should stop.
 
-**Fixed** in `core/net.py`, applied at all three call sites. Link-local ranges are refused
+**Fixed** in `core/net.py`, applied wherever a user supplies the address. Link-local ranges are refused
 unconditionally; private and loopback addresses are allowed by default and refused when
 `outbound_allow_private` is off. Hostnames are resolved before judging, so
 `metadata.google.internal` is refused too. Covered by `server/tests/test_outbound_addresses.py`.
+
+**The first version of this fix was incomplete**, and was corrected before 1.0. Probing it
+as an attacker would found that the metadata address got through when written as
+IPv4-mapped, NAT64 or 6to4 IPv6, or with a trailing dot; that Alibaba Cloud's and Google
+Cloud's IPv6 metadata addresses were not listed; that a malformed host raised an unhandled
+error; and that a fourth caller had been missed. The Claude provider takes a `base_url` too,
+never consulted the guard, and its SDK follows redirects by default, so an allowed host
+could have redirected it anywhere. Each is a test now.
 
 **Deliberately not closed: DNS rebinding.** See *Known limitations* in
 [SECURITY.md](./SECURITY.md).
 
 **Why private addresses are still allowed by default.** A model server at
 `http://inference:8000` inside the cluster is the documented arrangement
-([ADR 0005](./adr/0005-no-bundled-model-weights.md)). A default that refused it would be a
+([ADR 0005](./adr/0005-http-inference-contract.md)). A default that refused it would be a
 default that gets turned off, and a control nobody runs protects nobody.
 
 ### 2. Memory exhaustion through annotation import — **fixed**
@@ -94,6 +102,21 @@ because each of these is a place a later change could break something that curre
 | XXE in annotation importers | `formats/cvat_xml.py`, `formats/voc.py` | Both parse with `defusedxml`; plain `ElementTree` is used only for writing |
 | Image decompression bombs | Pillow | `MAX_IMAGE_PIXELS` left at Pillow's default, which warns and then raises |
 | Signed download links | `api/v1/datasets.py` | HMAC; tampered, expired, other-export and other-user links all tested |
+
+## Authorization, on every route
+
+`server/tests/api/test_route_authorization.py` asks the application for its own route table
+and calls all of it, so a route added later without a check fails on the day it is added:
+
+* **Signed out**: every route answers 401 except a short list, each with its reason.
+* **From another organization**: every route naming a resource refuses with 403 or 404, given
+  real ids belonging to somebody else. A control confirms their owner can reach them.
+* **A foreign id under your own parent** (another team's label under your project): 404.
+* **Lists, and creates that name an organization in a query or body**: nothing leaks.
+
+No hole was found. The sweep was checked by removing four ownership checks and confirming it
+named the routes each one exposed. It proves isolation *between* organizations; what each
+role may do *within* one is covered by the policy tests, not by a sweep.
 
 ## External tooling
 
@@ -167,9 +190,6 @@ upload — not the parsing logic.
 * **The desktop shell's Rust surface** and the Tauri IPC boundary.
 * **Dependency supply chain** beyond advisory status — no review of what the dependencies
   themselves do.
-* **Authorization completeness.** Individual routes were read, but no systematic proof that
-  every route applies the policy engine. This is the largest remaining gap and the most
-  valuable next piece of work.
 * **Coverage-guided fuzzing.** The fuzzing above is seeded mutation over hostile payloads,
   not coverage-guided (Atheris or similar), which explores deeper paths. It was chosen
   because it needs no new dependency and runs in the ordinary suite; a coverage-guided pass

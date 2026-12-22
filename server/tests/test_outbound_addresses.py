@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import pytest
 
+from curvevision.core.errors import ProviderError
 from curvevision.core.net import OutboundAddressError, check_outbound_url
+from curvevision.ml.anthropic_provider import AnthropicProvider
 
 
 class TestTheMetadataService:
@@ -26,7 +28,7 @@ class TestTheMetadataService:
         ],
     )
     def test_link_local_is_refused_even_when_private_is_allowed(self, url: str) -> None:
-        with pytest.raises(OutboundAddressError, match="link-local"):
+        with pytest.raises(OutboundAddressError, match="link-local or metadata"):
             check_outbound_url(url, allow_private=True)
 
     def test_the_reason_names_the_address_it_resolved_to(self) -> None:
@@ -92,7 +94,7 @@ class TestNamesNotJustAddresses:
             return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("169.254.169.254", 0))]
 
         monkeypatch.setattr(socket, "getaddrinfo", fake)
-        with pytest.raises(OutboundAddressError, match="link-local"):
+        with pytest.raises(OutboundAddressError, match="link-local or metadata"):
             check_outbound_url("http://metadata.google.internal/computeMetadata/v1/")
 
     def test_a_name_that_will_not_resolve_is_left_alone(
@@ -121,3 +123,52 @@ class TestNamesNotJustAddresses:
         check_outbound_url("http://inference:8000/predict", allow_private=True)
         with pytest.raises(OutboundAddressError, match="not a public address"):
             check_outbound_url("http://inference:8000/predict", allow_private=False)
+
+
+class TestOtherSpellingsOfTheSameAddress:
+    """The first version of this guard let every one of these through."""
+
+    @pytest.mark.parametrize(
+        "url",
+        [
+            "http://[::ffff:169.254.169.254]/",  # IPv4-mapped
+            "http://[::ffff:a9fe:a9fe]/",  # the same, in hex
+            "http://[64:ff9b::a9fe:a9fe]/",  # NAT64
+            "http://[2002:a9fe:a9fe::]/",  # 6to4
+            "http://169.254.169.254./",  # trailing dot
+            "http://2852039166/",  # one decimal integer
+            "http://0xa9fea9fe/",  # one hex integer
+            "http://100.100.100.200/",  # Alibaba Cloud
+            "http://[fd20:ce::254]/",  # Google Cloud over IPv6
+        ],
+    )
+    def test_the_metadata_service_is_refused(self, url: str) -> None:
+        with pytest.raises(OutboundAddressError, match="link-local or metadata"):
+            check_outbound_url(url, allow_private=True)
+
+    @pytest.mark.parametrize("url", ["http://[::ffff:10.0.0.5]/", "http://[64:ff9b::a00:5]/"])
+    def test_a_wrapped_private_address_is_still_private(self, url: str) -> None:
+        check_outbound_url(url, allow_private=True)
+        with pytest.raises(OutboundAddressError):
+            check_outbound_url(url, allow_private=False)
+
+    @pytest.mark.parametrize("url", ["http://[foo/", "http://a..b/", f"http://{'a' * 70}.com/"])
+    def test_a_malformed_address_is_refused_rather_than_crashing(self, url: str) -> None:
+        with pytest.raises(OutboundAddressError):
+            check_outbound_url(url)
+
+
+class TestTheClaudeProvider:
+    """It takes a `base_url` like the others do, and was the one left unguarded."""
+
+    async def test_its_base_url_is_checked(self) -> None:
+        config = {"api_key": "k", "base_url": "http://169.254.169.254/"}
+        with pytest.raises(ProviderError, match="link-local or metadata"):
+            await AnthropicProvider().list_models(config)
+
+    async def test_it_does_not_follow_a_redirect_to_an_unchecked_address(self) -> None:
+        client = AnthropicProvider()._client({"api_key": "k"})
+        try:
+            assert client._client.follow_redirects is False
+        finally:
+            await client.close()
