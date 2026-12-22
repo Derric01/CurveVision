@@ -138,7 +138,8 @@ CurveVision imports `Image`, `ImageOps` and `ImageDraw` and **never `ImageMath`*
 only evaluates expressions explicitly handed to it and is not reachable from decoding an
 uploaded file. Recorded here rather than silently dismissed, so the next person who runs a
 scanner finds the reasoning instead of repeating the work — and so that it is revisited if
-anything ever does import `ImageMath`.
+anything ever does import `ImageMath`. `security.yml` exempts this one advisory by
+its id, and `server/tests/test_unreachable_advisories.py` fails if anything starts using it.
 
 The low-severity Bandit findings are things like `random.uniform` for retry jitter, which
 carries a comment saying it is deliberately not cryptographic.

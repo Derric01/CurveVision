@@ -139,6 +139,8 @@ so macOS 15 says it "could not verify CurveVision is free of malware" the first 
 2. Open **System Settings → Privacy & Security**, scroll to *Security*, and choose
    **Open Anyway** beside CurveVision. Confirm with your password.
 
+On Apple Silicon use macOS 14 or later: the video library it ships is built for that.
+
 It opens normally from then on. (On macOS 14 and earlier, Control-click the app and choose
 **Open** instead.) If your Mac says the app "is damaged and can't be opened", that is the
 same check worded differently. Remove the download's quarantine flag and open it again:

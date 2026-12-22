@@ -1532,6 +1532,10 @@ Asked to release, with "is the security audit done?". Checking the answer change
   the harnesses find them by name. Nothing watches that workflow; look at it before releasing.
   Iteration 104's filename in the footer would have broken three more: it had only been run
   against its own harness. **A change to the editor's chrome means running all of them.**
+* **Iteration 105's pins could not be installed on Python 3.11**, which is what the Docker
+  image, the installers and CI all use: they had been resolved on 3.13 (`av`, `numpy`).
+  `update_constraints.sh` now refuses any other version. **Local runs here are on 3.13 unless
+  you make a 3.11 environment, so a green `check.sh` does not prove the pins.**
 * **Working without an API key is said where people look**: the editor's empty Auto-annotate
   panel, the README and the site name Ollama, which was supported all along and unmentioned.
 * **Muted text was below WCAG AA**; `text-ink-600` is gone and `contrast.test.ts` holds it.

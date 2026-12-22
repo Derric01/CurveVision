@@ -31,7 +31,13 @@ jobs:
       - run: pip install pip-audit bandit
       # Every version the server ships with (server/constraints.txt), against PyPI's and
       # OSV's advisory databases.
-      - run: pip-audit --requirement server/constraints.txt --no-deps --progress-spinner off
+      #
+      # One is exempt: CVE-2026-137940 is in Pillow's ImageMath, which has no fixed release
+      # and which nothing here calls -- tests/test_unreachable_advisories.py fails if that
+      # changes. Remove both when Pillow ships a fix. See docs/SECURITY_REVIEW.md.
+      - run: >-
+          pip-audit --requirement server/constraints.txt --no-deps --progress-spinner off
+          --ignore-vuln CVE-2026-137940
       # Medium severity and confidence or above. Low findings are reviewed by hand; see
       # docs/SECURITY.md for the ones that are false positives and why.
       - run: bandit --recursive server/curvevision --severity-level medium --confidence-level medium --quiet
