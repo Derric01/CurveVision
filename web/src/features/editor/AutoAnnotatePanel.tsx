@@ -116,8 +116,8 @@ export function AutoAnnotatePanel({
           <Link to="/models" className="text-curve-300 hover:underline" data-auto-annotate-add="">
             Models page
           </Link>
-          , paste an API key for Claude, OpenAI, Gemini, xAI or OpenRouter — or add a model
-          server of your own — and it appears here.
+          , connect Ollama (free, no API key), paste a key for Claude, OpenAI, Gemini, xAI or
+          OpenRouter, or add a model server of your own, and it appears here.
           {blocked.length > 0 && (
             <>
               {' '}

@@ -191,7 +191,7 @@ def main() -> int:
                 check(rows.count() > 0, "conflicts are listed as rows a reviewer can act on",
                       "no conflict rows rendered")
 
-                frame_readout = page.locator("footer span.font-mono")
+                frame_readout = page.locator("[data-frame-counter]")
                 before = frame_readout.inner_text() if frame_readout.count() else "?"
 
                 target = page.locator("li button", has_text="Loose geometry")

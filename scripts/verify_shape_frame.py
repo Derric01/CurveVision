@@ -35,7 +35,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from screenshot import api, find_chromium, start_server
+from screenshot import api, find_chromium, save_now, start_server
 
 IMAGE_WIDTH = 480
 IMAGE_HEIGHT = 320
@@ -112,13 +112,13 @@ def main() -> int:
                 page.wait_for_selector("canvas", timeout=60_000)
                 page.wait_for_timeout(1200)
 
-                next_button = page.locator("footer").get_by_role("button").nth(1)
+                next_button = page.get_by_role("button", name="Next frame")
                 canvas = page.locator("canvas").nth(1)  # the shapes layer, not the media one
 
-                prev_button = page.locator("footer").get_by_role("button").nth(0)
+                prev_button = page.get_by_role("button", name="Previous frame")
 
                 def current_frame() -> int:
-                    counter = page.locator("footer span.font-mono")
+                    counter = page.locator("[data-frame-counter]")
                     return int(counter.inner_text().split("/")[0].strip()) - 1
 
                 def goto_frame(target: int) -> None:
@@ -142,9 +142,7 @@ def main() -> int:
                     # flush's write round-trips and the query is invalidated. Forcing a save
                     # here makes the harness deterministic instead of racing the 4-second
                     # periodic autosave.
-                    button = page.get_by_text("Save", exact=True)
-                    button.click()
-                    page.wait_for_timeout(700)
+                    save_now(page, 700)
 
                 page.locator('[data-label-name="car"]').click()
                 page.wait_for_timeout(150)

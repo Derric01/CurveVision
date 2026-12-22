@@ -206,7 +206,7 @@ def main() -> int:
                       f"the keyframe at frame {EDIT_FRAME} is a grabbable marker",
                       f"no draggable marker at frame {EDIT_FRAME}")
 
-                before_readout = page.locator("footer span.font-mono").inner_text()
+                before_readout = page.locator("[data-frame-counter]").inner_text()
                 middle = box["y"] + box["height"] / 2
                 page.mouse.move(lane_x(EDIT_FRAME), middle)
                 page.mouse.down()
@@ -234,7 +234,7 @@ def main() -> int:
                           "the keyframe kept its geometry across the move",
                           f"the moved keyframe is at x={x:.1f}, not the 110 it carried")
 
-                after_readout = page.locator("footer span.font-mono").inner_text()
+                after_readout = page.locator("[data-frame-counter]").inner_text()
                 print(f"  frame readout: {before_readout!r} -> {after_readout!r}")
                 check(before_readout == after_readout,
                       "releasing a dragged keyframe does not also seek the editor",

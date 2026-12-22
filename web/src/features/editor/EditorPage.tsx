@@ -904,6 +904,8 @@ export function EditorPage() {
           size="sm"
           variant="ghost"
           onClick={() => seek(Math.max(job.data!.start_frame, currentFrame - 1))}
+          title="Previous frame"
+          aria-label="Previous frame"
           disabled={currentFrame <= (job.data?.start_frame ?? 0)}
         >
           <ChevronLeft size={16} />
@@ -923,12 +925,17 @@ export function EditorPage() {
           size="sm"
           variant="ghost"
           onClick={() => seek(Math.min(job.data!.stop_frame, currentFrame + 1))}
+          title="Next frame"
+          aria-label="Next frame"
           disabled={currentFrame >= (job.data?.stop_frame ?? 0)}
         >
           <ChevronRight size={16} />
         </Button>
 
-        <span className="w-32 text-right font-mono text-xs tabular-nums text-ink-400">
+        <span
+          className="w-32 text-right font-mono text-xs tabular-nums text-ink-400"
+          data-frame-counter=""
+        >
           {currentFrame - (job.data?.start_frame ?? 0) + 1} / {frameCount}
         </span>
 
