@@ -27,6 +27,7 @@ from curvevision.core.errors import (
     PermissionDeniedError,
     ValidationError,
 )
+from curvevision.core.logging import get_logger
 from curvevision.core.signing import signed_query, verify
 from curvevision.domain.enums import BackgroundTaskState, DatasetVersionState, WebhookEvent
 from curvevision.domain.system import BackgroundTask as BackgroundTaskRow
@@ -48,6 +49,8 @@ from curvevision.services import background as background_service
 from curvevision.services import datasets as dataset_service
 from curvevision.services import webhooks as webhook_service
 from curvevision.storage import get_storage
+
+logger = get_logger(__name__)
 
 router = APIRouter(tags=["datasets"])
 
@@ -256,7 +259,32 @@ async def import_annotations(
     context = await dataset_service.build_import_context(
         session, scope.task, create_missing_labels=create_missing_labels
     )
-    result = fmt.import_(source, context)
+    try:
+        result = fmt.import_(source, context)
+    except Exception as exc:
+        # A blanket catch, which is right here and would not be elsewhere: `import_` is
+        # pure parsing. It is handed a source and a context and returns a result, touching
+        # neither the database nor the network, so every exception it raises is "this file
+        # is not what it claims to be" -- and a dozen hand-written readers of zip, XML,
+        # JSON, CSV and TFRecord raise whatever their parser raises. Twelve formats were
+        # fuzzed with malformed archives and four returned 500s (tests/test_import_fuzz.py).
+        #
+        # That was wrong twice: the person who picked the wrong format was told "an
+        # unexpected error occurred" rather than that their file is malformed, and every
+        # bad upload wrote `unhandled exception` into the error log, which is where a real
+        # incident is supposed to stand out.
+        #
+        # The real exception is logged, because a reader that breaks on a *valid* file is
+        # a bug in this project and the 422 would otherwise hide it.
+        logger.warning(
+            "import failed while parsing",
+            extra={"format": fmt.id, "task_id": str(scope.task.id), "error": repr(exc)},
+            exc_info=True,
+        )
+        raise ValidationError(
+            f"This file could not be read as {fmt.name}. Check that the archive holds what "
+            f"that format expects, and that the format selected is the right one."
+        ) from exc
 
     # Create any labels the file referenced that the project does not have yet.
     label_ids = dict(context.known_labels)
