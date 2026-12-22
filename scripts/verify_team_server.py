@@ -40,6 +40,10 @@ from verify_workspace import free_port, start_web_server
 
 PASSWORD = "team-server-password-1"
 
+#: What the page asked the shell for, without the update check: every desktop page makes
+#: one on load, and it says nothing about team servers.
+INVOKED = "() => window.__invoked.filter(([command]) => command !== 'check_for_update')"
+
 
 def shell_script(local_origin: str, connection: str) -> str:
     """The local window's initialization script, exactly as `team::initialization_script`
@@ -152,13 +156,13 @@ def main() -> int:
                 check("desktop installation, not a team server" in said,
                       "another desktop installation is not mistaken for a team server",
                       f"for the desktop server the page said {said!r}")
-                invoked = page.evaluate("() => window.__invoked")
+                invoked = page.evaluate(INVOKED)
                 check(invoked == [], "the shell was not asked to open any of them",
                       f"the shell was asked {invoked}")
 
                 # ------------------------------------------------------------ 3
                 said = refused_for(f"{team_base}/projects")
-                invoked = page.evaluate("() => window.__invoked")
+                invoked = page.evaluate(INVOKED)
                 check(team_base in said and handshake["version"] in said,
                       "the team server is recognised, with its version",
                       f"the page said {said!r}")

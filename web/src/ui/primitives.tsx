@@ -186,7 +186,7 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 px-6 py-14 text-center">
-      {icon && <div className="text-ink-600">{icon}</div>}
+      {icon && <div className="text-ink-500">{icon}</div>}
       <div>
         <p className="text-sm font-medium text-ink-200">{title}</p>
         {description && <p className="mt-1 max-w-md text-sm text-ink-500">{description}</p>}

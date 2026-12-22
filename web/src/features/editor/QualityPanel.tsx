@@ -90,7 +90,7 @@ export function QualityPanel({
   if (job?.kind === 'ground_truth') {
     return (
       <Section>
-        <p className="px-3 pb-3 text-xs text-ink-600">
+        <p className="px-3 pb-3 text-xs text-ink-500">
           This is the ground-truth job. It defines what correct means for the task, so it is
           not scored against itself.
         </p>
@@ -108,7 +108,7 @@ export function QualityPanel({
         ) : (
           <>
             {!current && (
-              <p className="pb-2 text-xs text-ink-600">
+              <p className="pb-2 text-xs text-ink-500">
                 Not scored yet. Comparing this job against the task&apos;s ground-truth job
                 gives precision, recall and a list of what differs.
               </p>
@@ -138,7 +138,7 @@ export function QualityPanel({
               </p>
             )}
             {report.error && !compute.error && (
-              <p className="mt-2 text-[11px] text-ink-600">
+              <p className="mt-2 text-[11px] text-ink-500">
                 {report.error instanceof Error ? report.error.message : 'Could not load the report'}
               </p>
             )}
@@ -173,14 +173,14 @@ export function QualityPanel({
             </dl>
 
             <p className="mt-2 text-[11px] text-ink-500">{summarise(current)}</p>
-            <p className="text-[11px] text-ink-600">
+            <p className="text-[11px] text-ink-500">
               IoU ≥ {current.iou_threshold} · mean {percent(current.details?.mean_iou)}
             </p>
 
             {rows.length > 0 && (
               <table className="mt-3 w-full text-[11px]">
                 <thead>
-                  <tr className="text-ink-600">
+                  <tr className="text-ink-500">
                     <th className="pb-1 text-left font-medium">Label</th>
                     <th className="pb-1 text-right font-medium">P</th>
                     <th className="pb-1 text-right font-medium">R</th>
@@ -232,7 +232,7 @@ export function QualityPanel({
       {current && (
         <ul className="max-h-[26vh] overflow-auto border-t border-ink-800">
           {list.rows.length === 0 ? (
-            <li className="px-3 py-3 text-xs text-ink-600">
+            <li className="px-3 py-3 text-xs text-ink-500">
               {conflictTotal(counts) === 0
                 ? 'No conflicts — this job matches the ground truth on every compared frame.'
                 : 'None of this kind.'}
@@ -259,7 +259,7 @@ export function QualityPanel({
                   {/* `details` is free-form JSON, so a missing key reaches here as
                       undefined rather than null; both mean "no overlap to report". */}
                   {row.conflict.iou !== null && row.conflict.iou !== undefined && (
-                    <span className="ml-auto shrink-0 tabular-nums text-ink-600">
+                    <span className="ml-auto shrink-0 tabular-nums text-ink-500">
                       {percent(row.conflict.iou)}
                     </span>
                   )}
@@ -269,7 +269,7 @@ export function QualityPanel({
             ))
           )}
           {list.truncated && (
-            <li className="px-3 py-2 text-[11px] text-ink-600">
+            <li className="px-3 py-2 text-[11px] text-ink-500">
               Showing {list.rows.length} of {list.total}. Re-check after fixing these, or narrow
               by kind.
             </li>
@@ -295,7 +295,7 @@ function Section({ children }: { children: React.ReactNode }) {
 function Score({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded bg-ink-900 py-1.5">
-      <dt className="text-[10px] uppercase tracking-wide text-ink-600">{label}</dt>
+      <dt className="text-[10px] uppercase tracking-wide text-ink-500">{label}</dt>
       <dd className={clsx('font-mono text-sm tabular-nums', TONE_CLASS[scoreTone(value)])}>
         {percent(value)}
       </dd>

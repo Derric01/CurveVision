@@ -123,9 +123,39 @@ Stating the design so you know what to test *against*, and so operators know wha
 * Uploads are checked by extension **and** magic bytes, and a file whose content
   contradicts its extension is refused.
 * Geometry is validated against frame bounds and per-shape minimum vertex counts.
-* Archive members are validated on open: a path containing `..`, a leading `/`, or an
-  absolute path is rejected before any importer sees it.
+* Archive members are validated on open: a path containing `..`, a leading `/`, an
+  absolute path, or a Windows drive letter in either spelling (`C:/x`, `C:\x`) is rejected
+  before any importer sees it. The drive letter is checked explicitly because on a POSIX
+  server neither of the other two checks sees one.
+* An uploaded annotation archive is bounded twice: the request body is read in chunks and
+  abandoned past `max_import_bytes`, and the archive is refused on open if its members
+  claim to expand past `MAX_IMPORT_EXPANDED_BYTES` (2 GiB). An import is read whole into
+  memory to be parsed, so without both a few megabytes of compressed zeros was a way to
+  exhaust the process.
 * `LocalStorage` resolves every key and refuses anything outside the storage root.
+
+### Requests the server makes because a user asked it to
+
+Three features take a URL from a user and make the server fetch it: registering a model,
+asking an endpoint what it serves (`POST /models/discover`), and delivering a webhook. That
+is server-side request forgery by construction — the request leaves from inside the
+deployment, with whatever the network lets the server reach.
+
+* **Link-local addresses are refused always**, and cannot be configured back on:
+  `169.254.0.0/16`, `fe80::/10` and the few metadata addresses clouds place elsewhere hand
+  credentials to anything that asks from the instance. Hostnames are resolved first, so
+  `metadata.google.internal` is refused too, and an IPv6 spelling of an IPv4 address
+  (mapped, NAT64, 6to4) is judged as the address it reaches. Redirects are not followed.
+* **Private and loopback addresses are allowed by default**, because a model server at
+  `http://inference:8000` inside the cluster is the documented arrangement
+  ([ADR 0005](./adr/0005-http-inference-contract.md)) and refusing it would refuse the
+  normal case. A server hosting organizations that do not trust each other should set
+  `outbound_allow_private = false`: there, an organization's own maintainer is not someone
+  to hand the server's internal network to.
+* Only `http` and `https` are requested.
+
+The rules live in one place, `core/net.py`, and `server/tests/test_outbound_addresses.py`
+is what holds them to it.
 
 ### Transport and headers
 
@@ -223,5 +253,15 @@ Stated plainly, because a security document that only lists strengths is not use
   unsolicited response is refused. Single logout is not implemented.
 * **No audit-log tamper protection.** Audit events live in the same database as everything
   else; an attacker with database write access can alter them.
-* **CurveVision is young.** It has not had an external security audit. Weigh that when
-  deciding what data to put in it.
+* **The outbound guard does not stop DNS rebinding.** A hostname is resolved and judged,
+  then resolved again by the HTTP client when the request is actually made, and nothing in
+  `core/net.py` sees that second answer. Closing it means pinning the connection to an
+  address already checked, which is a larger change. The address the guard most needs to
+  stop — `169.254.169.254` — is a literal, and a literal needs no lookup. A name that will
+  not resolve is deliberately *allowed* through to the HTTP client, because a deployment
+  whose egress is an HTTP proxy resolves nothing itself, and failing closed there would
+  refuse every named endpoint it has.
+* **CurveVision is young.** It has not had an external security audit. The review recorded
+  in [SECURITY_REVIEW.md](./SECURITY_REVIEW.md) was done by the same party that wrote the
+  code, which is not the same thing and is not a substitute. Weigh that when deciding what
+  data to put in it.

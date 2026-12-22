@@ -46,7 +46,7 @@ export function FrameTagsPanel({
         Frame tags
       </h3>
       {tags.length === 0 ? (
-        <p className="text-[11px] text-ink-600" data-frame-tags-empty="">
+        <p className="text-[11px] text-ink-500" data-frame-tags-empty="">
           Nothing said of frame {currentFrame + 1} as a whole.
         </p>
       ) : (

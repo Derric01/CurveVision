@@ -375,6 +375,35 @@ dramatiq curvevision.jobs.dramatiq_app --queues media
 dramatiq curvevision.jobs.dramatiq_app --queues import export inference webhooks
 ```
 
+### Transient storage, and what reclaims it
+
+Three kinds of object are written and then stop being anybody's: the media of a deleted
+task or project, a finished export's archive, and the partial bytes of a resumable upload
+nobody came back for. All three are reclaimed by background jobs rather than inline,
+because an interactive delete cannot safely prove a shared blob is unreferenced.
+
+| Object | Reclaimed when | Setting |
+| --- | --- | --- |
+| Media no asset references (`blobs/…`, `thumbnails/…`) | A task, project or asset is deleted | — (always) |
+| A finished export's archive (`exports/…`) | Its age passes the retention window | `CURVEVISION_EXPORT_RETENTION_HOURS` (default 24) |
+| An abandoned upload's part file (`uploads/…`) | Nothing has been appended for the retention window | `CURVEVISION_UPLOAD_RETENTION_HOURS` (default 48) |
+
+An export with images is a whole copy of the dataset, so the archive is the expensive
+one: a team exporting 10,000 photographs every morning adds about 30 GB a day
+until something removes it. The download link an export mints lasts ten minutes, so a day
+is already generous — shorten it if storage is tight, and set it to `0` if the bucket has
+its own lifecycle rule and you would rather it decided.
+
+The sweep that does both is `storage.reclaim`, on the `media` queue. **There is no
+scheduler**: it is queued by the acts that create the objects — starting an export, opening
+an upload — at most once an hour however many of either happen. The practical consequence
+is that a server which stops exporting and uploading keeps whatever it last had, so a
+shut-down instance is not cleaned up by itself. Its bytes are reclaimed by the next sweep
+if it is started again, or by deleting the bucket's prefix by hand.
+
+Age is read from the last thing that happened to the object, not from when it was created:
+an upload still arriving slowly is never swept, however long ago it opened.
+
 ## Disaster recovery
 
 | Failure | Impact | Recovery |

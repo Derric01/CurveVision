@@ -173,7 +173,7 @@ def main() -> int:
                     page.wait_for_timeout(300)
 
                 for _ in range(EDIT_FRAME):
-                    page.locator("footer").get_by_role("button").nth(1).click()
+                    page.get_by_role("button", name="Next frame").click()
                     page.wait_for_timeout(250)
 
                 # ------------------------------------------------ 1. drawn, interpolated

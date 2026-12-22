@@ -27,6 +27,7 @@ from curvevision.core.errors import (
     PermissionDeniedError,
     ValidationError,
 )
+from curvevision.core.logging import get_logger
 from curvevision.core.signing import signed_query, verify
 from curvevision.domain.enums import BackgroundTaskState, DatasetVersionState, WebhookEvent
 from curvevision.domain.system import BackgroundTask as BackgroundTaskRow
@@ -48,6 +49,8 @@ from curvevision.services import background as background_service
 from curvevision.services import datasets as dataset_service
 from curvevision.services import webhooks as webhook_service
 from curvevision.storage import get_storage
+
+logger = get_logger(__name__)
 
 router = APIRouter(tags=["datasets"])
 
@@ -150,6 +153,11 @@ async def start_export(
         resource_id=scope.project.id,
     )
     await session.refresh(queued)
+    # Starting an export is the moment a server acquires another archive, so it is also
+    # when it is worth checking whether any earlier one has outlived its download link.
+    await background_service.reclaim_transient_storage(
+        session, created_by_id=scope.identity.user.id
+    )
     return BackgroundTaskOut.model_validate(queued)
 
 
@@ -163,6 +171,11 @@ async def export_download_link(
         raise NotFoundError("Export not found")
     if not identity.principal.is_superuser and task.created_by_id != identity.principal.user_id:
         raise PermissionDeniedError("This export belongs to another user")
+    if task.result.get("archive_removed"):
+        raise ConflictError(
+            "This export's archive has been removed. Exports are kept for a limited time; "
+            "start the export again to download it."
+        )
     if task.state is not BackgroundTaskState.SUCCEEDED or not task.result.get("storage_key"):
         raise ConflictError("This export has not finished")
     query = signed_query(settings.secret_key, DOWNLOAD_PURPOSE, str(task.id), DOWNLOAD_LINK_SECONDS)
@@ -184,7 +197,14 @@ async def download_export(
     if not verify(settings.secret_key, DOWNLOAD_PURPOSE, str(task_id), expires, signature):
         raise PermissionDeniedError("This download link is not valid, or it has expired")
     task = await session.get(BackgroundTaskRow, task_id)
-    if task is None or not task.result.get("storage_key"):
+    if task is None:
+        raise NotFoundError("Export not found")
+    if task.result.get("archive_removed"):
+        # A link lasts ten minutes and an archive lasts hours, so this is reachable only
+        # by a link minted just before a sweep. Saying so beats "not found", which reads
+        # as though the export never happened.
+        raise NotFoundError("This export's archive has been removed")
+    if not task.result.get("storage_key"):
         raise NotFoundError("Export not found")
     filename = str(task.payload.get("filename") or "export.zip")
     headers = {"Content-Disposition": f'attachment; filename="{filename}"'}
@@ -204,6 +224,7 @@ async def download_export(
 async def import_annotations(
     scope: TaskScopeDep,
     session: SessionDep,
+    settings: SettingsDep,
     format: str,
     file: UploadFile = File(...),
     conflict_policy: str = "append",
@@ -218,7 +239,18 @@ async def import_annotations(
     if not fmt.capabilities.supports_import:
         raise ValidationError(f"Format {format!r} does not support import")
 
-    data = await file.read()
+    # Read in bounded chunks rather than `await file.read()`: that reads whatever a client
+    # sends, however large, into memory before anything can object to it.
+    chunks: list[bytes] = []
+    received = 0
+    while chunk := await file.read(1024 * 1024):
+        received += len(chunk)
+        if received > settings.max_import_bytes:
+            raise ValidationError(
+                f"The uploaded archive is larger than {settings.max_import_bytes} bytes"
+            )
+        chunks.append(chunk)
+    data = b"".join(chunks)
     try:
         source = ZipImportSource(data)
     except Exception as exc:
@@ -227,7 +259,32 @@ async def import_annotations(
     context = await dataset_service.build_import_context(
         session, scope.task, create_missing_labels=create_missing_labels
     )
-    result = fmt.import_(source, context)
+    try:
+        result = fmt.import_(source, context)
+    except Exception as exc:
+        # A blanket catch, which is right here and would not be elsewhere: `import_` is
+        # pure parsing. It is handed a source and a context and returns a result, touching
+        # neither the database nor the network, so every exception it raises is "this file
+        # is not what it claims to be" -- and a dozen hand-written readers of zip, XML,
+        # JSON, CSV and TFRecord raise whatever their parser raises. Twelve formats were
+        # fuzzed with malformed archives and four returned 500s (tests/test_import_fuzz.py).
+        #
+        # That was wrong twice: the person who picked the wrong format was told "an
+        # unexpected error occurred" rather than that their file is malformed, and every
+        # bad upload wrote `unhandled exception` into the error log, which is where a real
+        # incident is supposed to stand out.
+        #
+        # The real exception is logged, because a reader that breaks on a *valid* file is
+        # a bug in this project and the 422 would otherwise hide it.
+        logger.warning(
+            "import failed while parsing",
+            extra={"format": fmt.id, "task_id": str(scope.task.id), "error": repr(exc)},
+            exc_info=True,
+        )
+        raise ValidationError(
+            f"This file could not be read as {fmt.name}. Check that the archive holds what "
+            f"that format expects, and that the format selected is the right one."
+        ) from exc
 
     # Create any labels the file referenced that the project does not have yet.
     label_ids = dict(context.known_labels)

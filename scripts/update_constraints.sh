@@ -15,8 +15,15 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# The oldest Python the server supports, which is also the one every install that ships uses
+# (deploy/Dockerfile.server, desktop.yml, CI). Resolved on a newer one, the file can pin
+# versions that do not exist for 3.11, and nothing says so until those builds fail.
+python="${PYTHON:-python3.11}"
+version="$("$python" -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
+[ "$version" = "3.11" ] || { echo "needs Python 3.11, and $python is $version" >&2; exit 1; }
+
 venv="$(mktemp -d)/venv"
-python3 -m venv "$venv"
+"$python" -m venv "$venv"
 "$venv/bin/pip" install --quiet --upgrade pip
 "$venv/bin/pip" install --quiet "./server[postgres,s3,media,worker,redis,oidc,saml,tracing,desktop,dev]"
 {

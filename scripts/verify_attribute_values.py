@@ -252,7 +252,7 @@ def main() -> int:
 
                 # --------------------------------------------- 3: a tracked object
                 for _ in range(2):
-                    page.locator("footer").get_by_role("button").nth(1).click()
+                    page.get_by_role("button", name="Next frame").click()
                     page.wait_for_timeout(250)
                 page.get_by_title("Select (V)").click()
                 page.locator(f"[data-object-id='{track_id}']").click()
@@ -272,7 +272,7 @@ def main() -> int:
                       f"the track's own attributes are {track['attributes']}")
 
                 # ---------------------------- 4: the value is held on later frames
-                page.locator("footer").get_by_role("button").nth(1).click()
+                page.get_by_role("button", name="Next frame").click()
                 page.wait_for_timeout(400)
                 page.locator(f"[data-object-id='{track_id}']").click()
                 page.wait_for_timeout(200)

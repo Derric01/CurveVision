@@ -89,10 +89,40 @@ class Settings(BaseSettings):
     job_queue_backend: Literal["inline", "dramatiq"] = "inline"
     redis_url: str = "redis://localhost:6379/0"
 
+    # --- retention ----------------------------------------------------------------
+    # Two kinds of object are written for one person, read once, and then wanted by
+    # nobody. Nothing deleted either until these existed, so a long-running team server's
+    # storage only ever grew. Both are expressed in hours because both are measured
+    # against "has anyone come back for it today", and 0 switches the sweep off for that
+    # kind -- which is the right setting where the bucket has its own lifecycle rule.
+    #: How long a finished background export's archive stays before it is reclaimed. An
+    #: export with images is a whole copy of the dataset, so this is the expensive one.
+    export_retention_hours: int = 24
+    #: How long an abandoned resumable upload's partial bytes stay. A browser closed
+    #: mid-upload neither completes the session nor aborts it, so nothing says the bytes
+    #: are finished with; only their age does.
+    upload_retention_hours: int = 48
+
     # --- media --------------------------------------------------------------------
     frames_per_chunk: int = 36
     thumbnail_max_edge: int = 320
     max_upload_bytes: int = 5 * 1024 * 1024 * 1024
+    #: The most an uploaded *annotation* archive may be. Separate from `max_upload_bytes`,
+    #: and far smaller, because the two are different things: media is gigabytes of
+    #: photographs streamed to storage, while an import is text read whole into memory to
+    #: be parsed. Until this existed the import route read any body a client sent, so a
+    #: large POST was a way to exhaust the server's memory from one request.
+    max_import_bytes: int = 256 * 1024 * 1024
+
+    # --- outbound requests ---
+    #: Whether a URL a user supplies -- a model endpoint, a webhook target -- may point at a
+    #: private or loopback address. On, because a model server at `http://inference:8000`
+    #: inside the cluster is the documented arrangement (ADR 0005) and refusing it would
+    #: refuse the normal case. A server hosting organizations that do not trust each other
+    #: turns it off: there, an organization's maintainer is not someone to hand the server's
+    #: internal network to. Link-local addresses (cloud instance metadata) are refused
+    #: either way; `core.net` says why.
+    outbound_allow_private: bool = True
     allowed_image_extensions: CommaSeparated = (
         ".jpg",
         ".jpeg",

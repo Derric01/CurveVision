@@ -18,7 +18,9 @@ from typing import Any
 
 import httpx
 
+from curvevision.core.config import get_settings
 from curvevision.core.errors import ProviderError
+from curvevision.core.net import OutboundAddressError, check_outbound_url
 from curvevision.domain.enums import ModelKind, ShapeType
 from curvevision.ml.base import (
     InferenceFrame,
@@ -159,6 +161,10 @@ def _base_url(config: dict[str, Any]) -> str:
     base = str(config.get("base_url") or "").strip().rstrip("/")
     if not base:
         raise ProviderError("This model has no base URL configured")
+    try:
+        check_outbound_url(base, allow_private=get_settings().outbound_allow_private)
+    except OutboundAddressError as exc:
+        raise ProviderError(str(exc)) from exc
     return base
 
 

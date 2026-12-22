@@ -139,6 +139,8 @@ so macOS 15 says it "could not verify CurveVision is free of malware" the first 
 2. Open **System Settings → Privacy & Security**, scroll to *Security*, and choose
    **Open Anyway** beside CurveVision. Confirm with your password.
 
+On Apple Silicon use macOS 14 or later: the video library it ships is built for that.
+
 It opens normally from then on. (On macOS 14 and earlier, Control-click the app and choose
 **Open** instead.) If your Mac says the app "is damaged and can't be opened", that is the
 same check worded differently. Remove the download's quarantine flag and open it again:
@@ -273,6 +275,13 @@ an afternoon — and a stale write is rejected with a conflict rather than silen
 over somebody else's.
 
 ### AI-assisted annotation — bring your own model
+
+**You do not need an API key.** Drawing, intelligent scissors, video tracks with
+interpolation, review, quality scoring, import and export all work without any model. For
+automatic labels without a key, install [Ollama](https://ollama.com), pull a model that takes
+images, and choose *Ollama (on this computer)* on the **Models** page with the key left blank:
+it costs nothing and your images stay on your machine. (On a team server, "this computer" is
+the server: Ollama has to run where CurveVision runs, or be added by its base URL.)
 
 **The quick way: an API key.** On the **Models** page, pick a service — Claude (Anthropic),
 OpenAI, Google Gemini, xAI Grok, OpenRouter, Mistral, Groq, Together AI, or Ollama running on

@@ -22,8 +22,10 @@ import httpx
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from curvevision.core.config import get_settings
 from curvevision.core.db import utcnow
 from curvevision.core.logging import get_logger
+from curvevision.core.net import OutboundAddressError, check_outbound_url
 from curvevision.core.security import sign_webhook_payload
 from curvevision.domain.enums import WebhookEvent
 from curvevision.domain.system import Webhook, WebhookDelivery
@@ -307,6 +309,18 @@ async def attempt_delivery(
     succeeded and failed.
     """
     delivery.error = None
+    try:
+        # Checked per attempt, not once at registration: the name a target resolves to can
+        # change between the two, and a delivery carries the payload outward.
+        check_outbound_url(hook.target_url, allow_private=get_settings().outbound_allow_private)
+    except OutboundAddressError as exc:
+        delivery.status_code = None
+        delivery.error = str(exc)[:1000]
+        logger.warning(
+            "webhook target refused",
+            extra={"webhook_id": str(hook.id), "reason": str(exc)},
+        )
+        return delivery
     try:
         if client is not None:
             response = await client.post(hook.target_url, content=body, headers=headers)

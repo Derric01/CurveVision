@@ -99,7 +99,7 @@ export function GroundTruthPanel({
             Annotate the ground truth
           </Link>
         </div>
-        <p className="mt-3 text-xs text-ink-600">
+        <p className="mt-3 text-xs text-ink-500">
           Only a reviewer, or whoever this job is assigned to, can read its annotations — a
           score an annotator could have copied measures nothing. There is one per task; to
           replace it, delete this job first.

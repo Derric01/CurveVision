@@ -73,6 +73,7 @@ import { AttributesPanel } from './AttributesPanel';
 import { ObjectPanel } from './ObjectPanel';
 import { FrameTagsPanel } from './FrameTagsPanel';
 import { tagsOn } from './frameTags';
+import { describeFrameSource } from './frameSource';
 import { attributesFor, mutableNames } from './attributeValues';
 import { interactorModels, outlineFrom } from './interactorModels';
 import { describeInteraction, type Interact } from '@/canvas/interactor';
@@ -193,6 +194,18 @@ export function EditorPage() {
   useEffect(() => setLiveAttributes({}), [annotations.data]);
 
   const currentFrame = frame ?? job.data?.start_frame ?? 0;
+
+  // Which file this frame came from. One small response per frame, cached for the life of
+  // the page: a frame's source cannot change. During playback it rides alongside the image
+  // fetch for the same frame, which is three orders of magnitude larger, so it adds nothing
+  // measurable to a run. Keyed on `currentFrame`, not `frame`, so the frame that is on
+  // screen before anybody seeks is named too.
+  const frameSource = useQuery({
+    queryKey: ['frame-info', job.data?.task_id, currentFrame],
+    queryFn: () => api.frameInfo(job.data!.task_id, currentFrame),
+    enabled: !!job.data?.task_id,
+    staleTime: Infinity,
+  });
 
   // Click-to-segment. The same query the auto-annotate panel makes, so it is one request;
   // a viewer without the permission gets a 403 and simply has no interactor.
@@ -891,6 +904,8 @@ export function EditorPage() {
           size="sm"
           variant="ghost"
           onClick={() => seek(Math.max(job.data!.start_frame, currentFrame - 1))}
+          title="Previous frame"
+          aria-label="Previous frame"
           disabled={currentFrame <= (job.data?.start_frame ?? 0)}
         >
           <ChevronLeft size={16} />
@@ -910,16 +925,61 @@ export function EditorPage() {
           size="sm"
           variant="ghost"
           onClick={() => seek(Math.min(job.data!.stop_frame, currentFrame + 1))}
+          title="Next frame"
+          aria-label="Next frame"
           disabled={currentFrame >= (job.data?.stop_frame ?? 0)}
         >
           <ChevronRight size={16} />
         </Button>
 
-        <span className="w-32 text-right font-mono text-xs tabular-nums text-ink-400">
+        <span
+          className="w-32 text-right font-mono text-xs tabular-nums text-ink-400"
+          data-frame-counter=""
+        >
           {currentFrame - (job.data?.start_frame ?? 0) + 1} / {frameCount}
         </span>
+
+        <FrameSource
+          info={frameSource.data}
+          frame={currentFrame}
+          startFrame={job.data?.start_frame ?? 0}
+          mediaKind={task.data?.media_kind}
+        />
       </footer>
     </div>
+  );
+}
+
+/**
+ * The file the frame on screen came from, at the end of the frame bar.
+ *
+ * Selectable text rather than a copy button: the Tauri webview and the browser disagree
+ * about the clipboard API, and a name a person can select and copy is enough to paste into
+ * the message they were going to send anyway.
+ */
+function FrameSource({
+  info,
+  frame,
+  startFrame,
+  mediaKind,
+}: {
+  info: Parameters<typeof describeFrameSource>[0]['info'];
+  frame: number;
+  startFrame: number;
+  mediaKind: 'image' | 'video' | undefined;
+}) {
+  const described = describeFrameSource({ info, frame, startFrame, mediaKind });
+  // Nothing at all until it is known, rather than a placeholder that would flicker on
+  // every frame of a playback run.
+  if (!described) return null;
+  return (
+    <span
+      className="max-w-[16rem] select-text truncate font-mono text-xs text-ink-500"
+      title={described.detail}
+      data-frame-source={info?.name ?? ''}
+    >
+      {described.label}
+    </span>
   );
 }
 
@@ -1233,7 +1293,7 @@ function ObjectList({
         Objects ({annotations.length})
       </h3>
       {annotations.length === 0 ? (
-        <p className="px-3 py-4 text-xs text-ink-600">Nothing annotated on this frame yet.</p>
+        <p className="px-3 py-4 text-xs text-ink-500">Nothing annotated on this frame yet.</p>
       ) : (
         <ul className="pb-2">
           {annotations.map((annotation) => (
@@ -1263,7 +1323,7 @@ function ObjectList({
                   style={{ backgroundColor: colorOf(annotation.labelId) }}
                 />
                 <span className="truncate">{nameOf(annotation.labelId)}</span>
-                <span className="ml-auto text-ink-600">{annotation.shapeType}</span>
+                <span className="ml-auto text-ink-500">{annotation.shapeType}</span>
                 {/* Marks what still wants a decision, matching the dashed stroke on the
                     canvas. An accepted suggestion keeps `source = "model"` for provenance
                     but is an ordinary annotation, so it is not flagged here either. */}

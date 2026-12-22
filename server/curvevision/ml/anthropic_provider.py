@@ -20,7 +20,9 @@ from typing import Any
 
 import anthropic
 
+from curvevision.core.config import get_settings
 from curvevision.core.errors import ProviderError
+from curvevision.core.net import OutboundAddressError, check_outbound_url
 from curvevision.domain.enums import ModelKind, ShapeType
 from curvevision.ml.base import (
     InferenceFrame,
@@ -159,10 +161,19 @@ class AnthropicProvider:
         key = str(config.get("api_key") or "").strip()
         if not key:
             raise ProviderError("Claude needs an Anthropic API key; add one to this model")
+        base_url = str(config.get("base_url") or "").strip() or None
+        if base_url is not None:
+            try:
+                check_outbound_url(base_url, allow_private=get_settings().outbound_allow_private)
+            except OutboundAddressError as exc:
+                raise ProviderError(str(exc)) from exc
         return anthropic.AsyncAnthropic(
             api_key=key,
-            base_url=str(config["base_url"]) if config.get("base_url") else None,
-            http_client=self._http_client,
+            base_url=base_url,
+            # The SDK follows redirects unless told not to, and a redirect is an address
+            # nobody checked: an allowed host could answer 307 to the metadata service.
+            http_client=self._http_client
+            or anthropic.DefaultAsyncHttpxClient(follow_redirects=False),
             max_retries=2,
             timeout=float(config.get("timeout_seconds", DEFAULT_TIMEOUT)),
         )
