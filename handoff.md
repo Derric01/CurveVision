@@ -1536,6 +1536,9 @@ Asked to release, with "is the security audit done?". Checking the answer change
   image, the installers and CI all use: they had been resolved on 3.13 (`av`, `numpy`).
   `update_constraints.sh` now refuses any other version. **Local runs here are on 3.13 unless
   you make a 3.11 environment, so a green `check.sh` does not prove the pins.**
+* **Every Helm install would have crashed at startup** on iteration 105's `maxImportBytes`:
+  Helm renders a large number as `2.68435456e+08`. It needs `| int64`; the chart's render job
+  now fails on any value that comes out that way.
 * **Working without an API key is said where people look**: the editor's empty Auto-annotate
   panel, the README and the site name Ollama, which was supported all along and unmentioned.
 * **Muted text was below WCAG AA**; `text-ink-600` is gone and `contrast.test.ts` holds it.

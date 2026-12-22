@@ -372,6 +372,12 @@ jobs:
             | ./kubeconform -strict -summary -kubernetes-version 1.30.0 -
           helm template demo curvevision --set existingSecret=mine \
             | ./kubeconform -strict -summary -kubernetes-version 1.30.0 -
+          # Helm prints a large number as 2.68435456e+08, which the server cannot read as an
+          # integer and will not start with. Such a value needs `| int64` in the template.
+          helm template demo curvevision "$@" > rendered.yaml
+          if grep -nE '"[0-9.]+e[+][0-9]+"' rendered.yaml; then
+            echo "::error::a number above is in scientific notation"; exit 1
+          fi
           # Without its required values the chart refuses, and says which.
           ! helm template demo curvevision 2> refused.txt
           grep -q "Set secretKey" refused.txt

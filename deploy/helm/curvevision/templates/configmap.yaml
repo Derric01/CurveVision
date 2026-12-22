@@ -26,7 +26,7 @@ data:
   CURVEVISION_RATE_LIMIT_PER_MINUTE: {{ .Values.config.rateLimitPerMinute | quote }}
   CURVEVISION_EXPORT_RETENTION_HOURS: {{ .Values.config.exportRetentionHours | quote }}
   CURVEVISION_UPLOAD_RETENTION_HOURS: {{ .Values.config.uploadRetentionHours | quote }}
-  CURVEVISION_MAX_IMPORT_BYTES: {{ .Values.config.maxImportBytes | quote }}
+  CURVEVISION_MAX_IMPORT_BYTES: {{ .Values.config.maxImportBytes | int64 | quote }}
   CURVEVISION_OUTBOUND_ALLOW_PRIVATE: {{ .Values.config.outboundAllowPrivate | quote }}
   # Every API replica counts against one limit.
   CURVEVISION_RATE_LIMIT_BACKEND: "redis"
