@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import io
 import zipfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from curvevision.formats.base import FrameRecord
 
@@ -80,25 +80,74 @@ def _compression(path: str) -> int:
     return zipfile.ZIP_STORED if path.lower().endswith(_STORED_SUFFIXES) else zipfile.ZIP_DEFLATED
 
 
+#: The most an uploaded archive may claim to expand to, across all its members. An
+#: annotation archive is text and a few label images: the largest this project writes for
+#: 100,000 frames is comfortably under a gigabyte, so two is generous. Without a cap, a
+#: small archive of compressible zeros expands until the process is killed -- the oldest
+#: denial of service there is against anything that accepts a zip.
+MAX_IMPORT_EXPANDED_BYTES = 2 * 1024 * 1024 * 1024
+
+
+def _unsafe_member(name: str) -> bool:
+    """Whether an archive member's path tries to leave the archive root.
+
+    A Windows drive letter is checked explicitly: on a POSIX server `Path("C:/x")` is not
+    absolute and has no `..`, so neither of the other two checks sees it. Nothing here
+    writes a member to disk by its own name today, but importers join these names, and the
+    check costs nothing next to the cost of being wrong later.
+    """
+    # Backslashes first: on a POSIX server `Path("C:\\Windows\\x")` is a single component,
+    # so every check below would see one harmless-looking name. A zip writer is free to use
+    # either separator, and an attacker certainly is.
+    normalized = name.replace("\\", "/")
+    if normalized.startswith("/"):
+        return True
+    parts = PurePosixPath(normalized).parts
+    if ".." in parts or PurePosixPath(normalized).is_absolute():
+        return True
+    # A Windows drive letter: "C:" or "C:/..." -- not absolute on POSIX and holding no "..",
+    # so nothing above catches it.
+    head = parts[0] if parts else ""
+    return len(head) >= 2 and head[1] == ":" and head[0].isalpha()
+
+
 class ZipImportSource:
     """Reads a format's input from a zip archive.
 
     Archive members are validated on open: a path escaping the archive root (``../``, an
-    absolute path, a drive letter) is rejected rather than trusted, because importers pass
-    these names to path-joining code.
+    absolute path, a Windows drive letter) is rejected rather than trusted, because
+    importers pass these names to path-joining code. The archive's declared expanded size
+    is checked at the same time, so a zip bomb is refused before a member is decompressed
+    rather than while the process runs out of memory.
     """
 
-    def __init__(self, data: bytes) -> None:
+    def __init__(self, data: bytes, *, max_expanded_bytes: int = MAX_IMPORT_EXPANDED_BYTES) -> None:
         self._zip = zipfile.ZipFile(io.BytesIO(data))
         self._names = [name for name in self._zip.namelist() if not name.endswith("/")]
         for name in self._names:
-            if name.startswith("/") or ".." in Path(name).parts or Path(name).is_absolute():
+            if _unsafe_member(name):
                 raise ValueError(f"Refusing to read unsafe archive path: {name!r}")
+        # `file_size` is the central directory's own claim, so a lying header is not
+        # believed either way: a member that claims to be small and is not would still be
+        # read in full, which is why `read` checks the member it is about to decompress.
+        expanded = sum(info.file_size for info in self._zip.infolist())
+        if expanded > max_expanded_bytes:
+            raise ValueError(
+                f"Refusing to read an archive that expands to {expanded} bytes; "
+                f"the limit is {max_expanded_bytes}"
+            )
+        self._max_expanded_bytes = max_expanded_bytes
 
     def names(self) -> list[str]:
         return list(self._names)
 
     def read(self, path: str) -> bytes:
+        info = self._zip.getinfo(path)
+        if info.file_size > self._max_expanded_bytes:
+            raise ValueError(
+                f"Refusing to read {path!r}: it expands to {info.file_size} bytes, "
+                f"over the limit of {self._max_expanded_bytes}"
+            )
         return self._zip.read(path)
 
     def exists(self, path: str) -> bool:

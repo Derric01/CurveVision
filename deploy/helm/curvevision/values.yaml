@@ -91,6 +91,15 @@ config:
   # An upload a browser abandoned mid-file. Completing or aborting removes its part file;
   # a closed tab does neither, so only its age says the bytes are finished with.
   uploadRetentionHours: 48
+  # The most an uploaded annotation archive may be. Separate from the media limit and much
+  # smaller: an import is text read whole into memory to be parsed.
+  maxImportBytes: 268435456
+  # Whether a model endpoint or webhook target a user supplies may be a private address. A
+  # model server at http://inference:8000 in this cluster needs it on, which is why it is.
+  # Turn it OFF when organizations on this server do not trust each other: there, an
+  # organization's maintainer is not someone to hand the cluster's internal network to.
+  # Link-local (cloud instance metadata) is refused either way.
+  outboundAllowPrivate: true
   # none, or clamd — then point clamdHost at a clamd your cluster runs.
   contentScanner: none
   clamdHost: ""

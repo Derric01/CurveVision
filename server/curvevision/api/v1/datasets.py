@@ -221,6 +221,7 @@ async def download_export(
 async def import_annotations(
     scope: TaskScopeDep,
     session: SessionDep,
+    settings: SettingsDep,
     format: str,
     file: UploadFile = File(...),
     conflict_policy: str = "append",
@@ -235,7 +236,18 @@ async def import_annotations(
     if not fmt.capabilities.supports_import:
         raise ValidationError(f"Format {format!r} does not support import")
 
-    data = await file.read()
+    # Read in bounded chunks rather than `await file.read()`: that reads whatever a client
+    # sends, however large, into memory before anything can object to it.
+    chunks: list[bytes] = []
+    received = 0
+    while chunk := await file.read(1024 * 1024):
+        received += len(chunk)
+        if received > settings.max_import_bytes:
+            raise ValidationError(
+                f"The uploaded archive is larger than {settings.max_import_bytes} bytes"
+            )
+        chunks.append(chunk)
+    data = b"".join(chunks)
     try:
         source = ZipImportSource(data)
     except Exception as exc:

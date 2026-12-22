@@ -56,7 +56,9 @@ from typing import Any
 
 import httpx
 
+from curvevision.core.config import get_settings
 from curvevision.core.errors import ProviderError
+from curvevision.core.net import OutboundAddressError, check_outbound_url
 from curvevision.domain.enums import ModelKind, ShapeType
 from curvevision.ml.base import (
     InferenceRequest,
@@ -254,7 +256,14 @@ def _endpoint(config: dict[str, Any]) -> str:
     endpoint = config.get("endpoint")
     if not endpoint:
         raise ProviderError("This model registration has no 'endpoint' configured")
-    return str(endpoint)
+    endpoint = str(endpoint)
+    # The caller chose this address and the server is about to request it; `core.net` says
+    # what that means and what it refuses.
+    try:
+        check_outbound_url(endpoint, allow_private=get_settings().outbound_allow_private)
+    except OutboundAddressError as exc:
+        raise ProviderError(str(exc)) from exc
+    return endpoint
 
 
 def _headers(config: dict[str, Any]) -> dict[str, str]:
